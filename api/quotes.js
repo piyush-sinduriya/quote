@@ -5,6 +5,7 @@ const REPO_OWNER = 'piyush-sinduriya';
 const REPO_NAME = 'quote';
 const BRANCH = 'data-storage';
 const FILE_PATH = 'quotes.json';
+const CONTENTS_SIZE_LIMIT = 900 * 1024; // Switch to Git Data API before GitHub's 1 MB /contents cap
 
 function githubRequest(path, method, data) {
   return new Promise((resolve, reject) => {
@@ -24,11 +25,10 @@ function githubRequest(path, method, data) {
     }
     const req = https.request(options, (res) => {
       let body = '';
-      res.on('data', chunk => body += chunk);
+      res.on('data', chunk => { body += chunk; });
       res.on('end', () => {
         try {
-          const parsed = JSON.parse(body);
-          resolve({ status: res.statusCode, data: parsed });
+          resolve({ status: res.statusCode, data: JSON.parse(body) });
         } catch (e) {
           resolve({ status: res.statusCode, raw: body });
         }
@@ -40,55 +40,263 @@ function githubRequest(path, method, data) {
   });
 }
 
-async function getRemoteData() {
-  const res = await githubRequest(`/repos/${REPO_OWNER}/${REPO_NAME}/contents/${FILE_PATH}?ref=${BRANCH}&_t=${Date.now()}`);
-  if (res.status === 200 && res.data && res.data.content) {
-    const raw = Buffer.from(res.data.content, 'base64').toString('utf8');
-    try {
-      const parsed = JSON.parse(raw);
-      return {
-        sha: res.data.sha,
-        quotes: Array.isArray(parsed.quotes) ? parsed.quotes : [],
-        deletedNumbers: Array.isArray(parsed.deletedNumbers) ? parsed.deletedNumbers : [],
-        catalog: Array.isArray(parsed.catalog) ? parsed.catalog : [],
-        sequence: parsed.sequence || 1,
-        lastUpdated: parsed.lastUpdated || null
-      };
-    } catch (e) {
-      return { sha: res.data.sha, quotes: [], deletedNumbers: [], catalog: [], sequence: 1, lastUpdated: null };
-    }
-  }
-  return { sha: null, quotes: [], deletedNumbers: [], catalog: [], sequence: 1, lastUpdated: null };
+function normalizeRemotePayload(parsed, sha) {
+  const safe = parsed && typeof parsed === 'object' ? parsed : {};
+  return {
+    sha: sha || null,
+    quotes: Array.isArray(safe.quotes) ? safe.quotes : [],
+    drafts: Array.isArray(safe.drafts) ? safe.drafts : [],
+    deletedNumbers: Array.isArray(safe.deletedNumbers) ? safe.deletedNumbers : [],
+    deletedDraftNumbers: Array.isArray(safe.deletedDraftNumbers) ? safe.deletedDraftNumbers : [],
+    catalog: Array.isArray(safe.catalog) ? safe.catalog : [],
+    deletedCatalogKeys: Array.isArray(safe.deletedCatalogKeys) ? safe.deletedCatalogKeys : [],
+    profile: safe.profile && typeof safe.profile === 'object' ? safe.profile : null,
+    sequence: Number(safe.sequence) || 1,
+    lastUpdated: safe.lastUpdated || null
+  };
 }
 
-async function saveRemoteDataWithRetry(quotes, catalog, sequence, deletedNumbers, maxRetries = 3) {
+async function readBlobJson(blobSha) {
+  const blobRes = await githubRequest(`/repos/${REPO_OWNER}/${REPO_NAME}/git/blobs/${blobSha}`, 'GET');
+  if (blobRes.status === 200 && blobRes.data && blobRes.data.content) {
+    const raw = Buffer.from(blobRes.data.content, blobRes.data.encoding || 'base64').toString('utf8');
+    return normalizeRemotePayload(JSON.parse(raw), blobSha);
+  }
+  return null;
+}
+
+async function getRemoteData() {
+  const res = await githubRequest(`/repos/${REPO_OWNER}/${REPO_NAME}/contents/${FILE_PATH}?ref=${BRANCH}&_t=${Date.now()}`, 'GET');
+  if (res.status === 200 && res.data) {
+    if (res.data.content) {
+      try {
+        const raw = Buffer.from(res.data.content, 'base64').toString('utf8');
+        return normalizeRemotePayload(JSON.parse(raw), res.data.sha);
+      } catch (e) {
+        return normalizeRemotePayload({}, res.data.sha);
+      }
+    }
+    // GitHub /contents omits .content when file > 1 MB, returning .sha instead
+    if (res.data.sha) {
+      try {
+        const fromBlob = await readBlobJson(res.data.sha);
+        if (fromBlob) return fromBlob;
+      } catch (e) {}
+    }
+  }
+
+  // Fallback for files > 1 MB where /contents returns 403 too_large
+  try {
+    const refRes = await githubRequest(`/repos/${REPO_OWNER}/${REPO_NAME}/git/ref/heads/${BRANCH}`, 'GET');
+    const commitSha = refRes.status === 200 && refRes.data && refRes.data.object && refRes.data.object.sha;
+    if (commitSha) {
+      const commitRes = await githubRequest(`/repos/${REPO_OWNER}/${REPO_NAME}/git/commits/${commitSha}`, 'GET');
+      const treeSha = commitRes.status === 200 && commitRes.data && commitRes.data.tree && commitRes.data.tree.sha;
+      if (treeSha) {
+        const treeRes = await githubRequest(`/repos/${REPO_OWNER}/${REPO_NAME}/git/trees/${treeSha}`, 'GET');
+        const entry = treeRes.status === 200 && treeRes.data && Array.isArray(treeRes.data.tree)
+          ? treeRes.data.tree.find(t => t.path === FILE_PATH)
+          : null;
+        if (entry && entry.sha) {
+          const fromBlob = await readBlobJson(entry.sha);
+          if (fromBlob) return fromBlob;
+        }
+      }
+    }
+  } catch (e) {}
+
+  return normalizeRemotePayload({}, res.data && res.data.sha ? res.data.sha : null);
+}
+
+async function commitViaGitDataApi(base64Content, message) {
+  const refRes = await githubRequest(`/repos/${REPO_OWNER}/${REPO_NAME}/git/ref/heads/${BRANCH}`, 'GET');
+  const parentSha = refRes.status === 200 && refRes.data && refRes.data.object && refRes.data.object.sha;
+  if (!parentSha) return { status: 500, data: { message: 'Missing branch ref' } };
+
+  const parentCommitRes = await githubRequest(`/repos/${REPO_OWNER}/${REPO_NAME}/git/commits/${parentSha}`, 'GET');
+  const baseTreeSha = parentCommitRes.status === 200 && parentCommitRes.data && parentCommitRes.data.tree && parentCommitRes.data.tree.sha;
+  if (!baseTreeSha) return { status: 500, data: { message: 'Missing base tree' } };
+
+  const blobRes = await githubRequest(`/repos/${REPO_OWNER}/${REPO_NAME}/git/blobs`, 'POST', JSON.stringify({
+    content: base64Content,
+    encoding: 'base64'
+  }));
+  const newBlobSha = (blobRes.status === 201 || blobRes.status === 200) && blobRes.data && blobRes.data.sha;
+  if (!newBlobSha) return { status: blobRes.status || 500, data: blobRes.data };
+
+  const treeRes = await githubRequest(`/repos/${REPO_OWNER}/${REPO_NAME}/git/trees`, 'POST', JSON.stringify({
+    base_tree: baseTreeSha,
+    tree: [{ path: FILE_PATH, mode: '100644', type: 'blob', sha: newBlobSha }]
+  }));
+  const newTreeSha = (treeRes.status === 201 || treeRes.status === 200) && treeRes.data && treeRes.data.sha;
+  if (!newTreeSha) return { status: treeRes.status || 500, data: treeRes.data };
+
+  const commitRes = await githubRequest(`/repos/${REPO_OWNER}/${REPO_NAME}/git/commits`, 'POST', JSON.stringify({
+    message: message,
+    tree: newTreeSha,
+    parents: [parentSha]
+  }));
+  const newCommitSha = (commitRes.status === 201 || commitRes.status === 200) && commitRes.data && commitRes.data.sha;
+  if (!newCommitSha) return { status: commitRes.status || 500, data: commitRes.data };
+
+  const updateRef = await githubRequest(`/repos/${REPO_OWNER}/${REPO_NAME}/git/refs/heads/${BRANCH}`, 'PATCH', JSON.stringify({
+    sha: newCommitSha,
+    force: false
+  }));
+  if (updateRef.status === 422) {
+    return { status: 409, data: updateRef.data };
+  }
+  return { status: updateRef.status === 200 ? 200 : updateRef.status, data: updateRef.data };
+}
+
+function catalogItemKey(item) {
+  if (!item || typeof item !== 'object') return '';
+  const code = String(item.code || '').trim().toLowerCase();
+  const name = String(item.name || '').trim().toLowerCase();
+  if (!code && !name) return '';
+  return code + '::' + name;
+}
+
+function mergeCatalog(remoteCatalog, incomingCatalog, deletedKeys) {
+  const deletedSet = new Set((deletedKeys || []).map(k => String(k || '').toLowerCase()));
+  const map = new Map();
+  const order = [];
+
+  const applyList = (list, preferIncoming) => {
+    for (const raw of (list || [])) {
+      if (!raw || typeof raw !== 'object') continue;
+      const key = catalogItemKey(raw);
+      if (!key || deletedSet.has(key)) continue;
+      if (!map.has(key)) {
+        map.set(key, Object.assign({}, raw));
+        order.push(key);
+      } else {
+        const existing = map.get(key);
+        const merged = preferIncoming
+          ? Object.assign({}, existing, raw, {
+              image: raw.image || existing.image || '',
+              spec: raw.spec || existing.spec || ''
+            })
+          : Object.assign({}, raw, existing);
+        map.set(key, merged);
+      }
+    }
+  };
+
+  applyList(remoteCatalog, false);
+  applyList(incomingCatalog, true);
+  return order.map(k => map.get(k));
+}
+
+function getDraftKey(item) {
+  if (!item || typeof item !== 'object') return '';
+  return String(item.draftId || item.number || item.id || '').trim();
+}
+
+function pickNewerRecord(a, b) {
+  if (!a) return b;
+  if (!b) return a;
+  const ta = String(a.updatedAt || a.savedAt || a.date || '');
+  const tb = String(b.updatedAt || b.savedAt || b.date || '');
+  if (tb && (!ta || tb >= ta)) return b;
+  return a;
+}
+
+function mergeQuoteCollections(remoteList, incomingList, tombstoneSet, keyFn) {
+  const byKey = new Map();
+  for (const item of (remoteList || [])) {
+    const k = keyFn(item);
+    if (!k || tombstoneSet.has(k)) continue;
+    byKey.set(k, item);
+  }
+  for (const item of (incomingList || [])) {
+    const k = keyFn(item);
+    if (!k || tombstoneSet.has(k)) continue;
+    byKey.set(k, pickNewerRecord(byKey.get(k), item));
+  }
+  return Array.from(byKey.values());
+}
+
+function mergeProfiles(remoteProfile, incomingProfile) {
+  if (!incomingProfile || typeof incomingProfile !== 'object') return remoteProfile || null;
+  if (!remoteProfile || typeof remoteProfile !== 'object') return incomingProfile;
+  const rt = String(remoteProfile.updatedAt || '');
+  const it = String(incomingProfile.updatedAt || '');
+  if (!rt || (it && it >= rt)) {
+    return Object.assign({}, remoteProfile, incomingProfile, {
+      logo: incomingProfile.logo || remoteProfile.logo || ''
+    });
+  }
+  return remoteProfile;
+}
+
+function applyMutation(remote, mutatorFn) {
+  const next = mutatorFn(remote);
+  next.lastUpdated = new Date().toISOString();
+  return next;
+}
+
+async function saveRemoteWithMutation(mutatorFn, maxRetries = 3) {
   for (let attempt = 0; attempt < maxRetries; attempt++) {
     const remote = await getRemoteData();
-    const currentDeleted = Array.isArray(deletedNumbers) ? deletedNumbers : (remote.deletedNumbers || []);
+    const nextState = applyMutation(remote, mutatorFn);
     const payload = {
-      quotes: quotes || [],
-      deletedNumbers: currentDeleted,
-      catalog: catalog || remote.catalog || [],
-      sequence: sequence || remote.sequence || (quotes.length + 1),
-      lastUpdated: new Date().toISOString()
+      quotes: nextState.quotes || [],
+      drafts: nextState.drafts || [],
+      deletedNumbers: nextState.deletedNumbers || [],
+      deletedDraftNumbers: nextState.deletedDraftNumbers || [],
+      catalog: nextState.catalog || [],
+      deletedCatalogKeys: nextState.deletedCatalogKeys || [],
+      profile: nextState.profile || null,
+      sequence: nextState.sequence || ((nextState.quotes || []).length + 1),
+      lastUpdated: nextState.lastUpdated
     };
-    const body = JSON.stringify({
-      message: 'Sync quotes database [' + new Date().toISOString().slice(0, 19).replace('T', ' ') + ']',
-      content: Buffer.from(JSON.stringify(payload, null, 2)).toString('base64'),
-      sha: remote.sha || undefined,
-      branch: BRANCH
-    });
-    const res = await githubRequest(`/repos/${REPO_OWNER}/${REPO_NAME}/contents/${FILE_PATH}`, 'PUT', body);
-    if (res.status === 200 || res.status === 201) {
-      return true;
+
+    const jsonStr = JSON.stringify(payload, null, 2);
+    const base64Content = Buffer.from(jsonStr).toString('base64');
+    const message = 'Sync quotes database [' + new Date().toISOString().slice(0, 19).replace('T', ' ') + ']';
+
+    let writeRes;
+    if (Buffer.byteLength(jsonStr, 'utf8') <= CONTENTS_SIZE_LIMIT) {
+      const body = JSON.stringify({
+        message,
+        content: base64Content,
+        sha: remote.sha || undefined,
+        branch: BRANCH
+      });
+      writeRes = await githubRequest(`/repos/${REPO_OWNER}/${REPO_NAME}/contents/${FILE_PATH}`, 'PUT', body);
+      if (writeRes.status === 413 || writeRes.status === 422) {
+        writeRes = await commitViaGitDataApi(base64Content, message);
+      }
+    } else {
+      writeRes = await commitViaGitDataApi(base64Content, message);
     }
-    if (res.status !== 409) {
-      console.warn('GitHub PUT returned non-409 error:', res.status, res.data);
-      break;
+
+    if (writeRes.status === 200 || writeRes.status === 201) {
+      return { ok: true, state: payload };
+    }
+    if (writeRes.status !== 409) {
+      console.warn('GitHub write returned non-409 error:', writeRes.status, writeRes.data);
+      return { ok: false, error: (writeRes.data && writeRes.data.message) || 'GitHub write failed' };
     }
     await new Promise(r => setTimeout(r, 300));
   }
-  return false;
+  return { ok: false, error: 'Conflict retry budget exhausted' };
+}
+
+function buildApiResponse(state) {
+  return {
+    ok: true,
+    quotes: state.quotes || [],
+    drafts: state.drafts || [],
+    deletedNumbers: state.deletedNumbers || [],
+    deletedDraftNumbers: state.deletedDraftNumbers || [],
+    catalog: state.catalog || [],
+    deletedCatalogKeys: state.deletedCatalogKeys || [],
+    profile: state.profile || null,
+    sequence: state.sequence || 1,
+    lastUpdated: state.lastUpdated || null
+  };
 }
 
 module.exports = async function handler(req, res) {
@@ -104,14 +312,7 @@ module.exports = async function handler(req, res) {
   try {
     if (req.method === 'GET') {
       const remote = await getRemoteData();
-      return res.status(200).json({
-        ok: true,
-        quotes: remote.quotes,
-        deletedNumbers: remote.deletedNumbers || [],
-        catalog: remote.catalog,
-        sequence: remote.sequence,
-        lastUpdated: remote.lastUpdated
-      });
+      return res.status(200).json(buildApiResponse(remote));
     }
 
     if (req.method === 'POST') {
@@ -120,64 +321,159 @@ module.exports = async function handler(req, res) {
         try { bodyData = JSON.parse(bodyData); } catch (e) {}
       }
       bodyData = bodyData || {};
+      const action = bodyData.action || '';
 
-      const remote = await getRemoteData();
-      let mergedQuotes = remote.quotes.slice();
-      let deletedNumbers = (remote.deletedNumbers || []).slice();
+      const result = await saveRemoteWithMutation((remote) => {
+        let quotes = remote.quotes.slice();
+        let drafts = remote.drafts.slice();
+        let deletedNumbers = remote.deletedNumbers.slice();
+        let deletedDraftNumbers = remote.deletedDraftNumbers.slice();
+        let deletedCatalogKeys = remote.deletedCatalogKeys.slice();
+        let catalog = remote.catalog.slice();
+        let profile = remote.profile;
+        let sequence = remote.sequence || 1;
 
-      if (bodyData.action === 'delete' && bodyData.number) {
-        const numToDelete = String(bodyData.number).trim();
-        mergedQuotes = mergedQuotes.filter(q => q && q.number !== numToDelete);
-        if (numToDelete && !deletedNumbers.includes(numToDelete)) {
-          deletedNumbers.push(numToDelete);
+        if (action === 'restore-backup') {
+          quotes = Array.isArray(bodyData.quotes) ? bodyData.quotes.filter(q => q && q.number) : quotes;
+          drafts = Array.isArray(bodyData.drafts) ? bodyData.drafts.filter(d => getDraftKey(d)) : drafts;
+          deletedNumbers = Array.isArray(bodyData.deletedNumbers) ? bodyData.deletedNumbers : [];
+          deletedDraftNumbers = Array.isArray(bodyData.deletedDraftNumbers) ? bodyData.deletedDraftNumbers : [];
+          catalog = Array.isArray(bodyData.catalog) ? bodyData.catalog : catalog;
+          deletedCatalogKeys = Array.isArray(bodyData.deletedCatalogKeys) ? bodyData.deletedCatalogKeys : [];
+          profile = bodyData.profile || profile;
+          sequence = Math.max(sequence, Number(bodyData.sequence) || 1, quotes.length + 1);
+          return { quotes, drafts, deletedNumbers, deletedDraftNumbers, catalog, deletedCatalogKeys, profile, sequence };
         }
-      } else if (bodyData.quote && bodyData.quote.number) {
-        const incoming = bodyData.quote;
-        // User intentionally saving/creating this quote -> remove from deletedNumbers if previously deleted
-        deletedNumbers = deletedNumbers.filter(n => n !== incoming.number);
-        const idx = mergedQuotes.findIndex(q => q.number === incoming.number);
-        if (idx >= 0) {
-          mergedQuotes[idx] = incoming;
-        } else {
-          mergedQuotes.unshift(incoming);
+
+        if (action === 'delete' && bodyData.number) {
+          const numToDelete = String(bodyData.number).trim();
+          quotes = quotes.filter(q => q && q.number !== numToDelete);
+          if (numToDelete && !deletedNumbers.includes(numToDelete)) deletedNumbers.push(numToDelete);
+        } else if (action === 'delete-draft' && (bodyData.draftKey || bodyData.number || bodyData.draftId)) {
+          const dKey = String(bodyData.draftKey || bodyData.draftId || bodyData.number).trim();
+          drafts = drafts.filter(d => getDraftKey(d) !== dKey && String(d && d.number || '').trim() !== dKey);
+          if (dKey && !deletedDraftNumbers.includes(dKey)) deletedDraftNumbers.push(dKey);
+        } else if (action === 'save-draft' && bodyData.draft && getDraftKey(bodyData.draft)) {
+          const incomingDraft = bodyData.draft;
+          const dKey = getDraftKey(incomingDraft);
+          const dNum = String(incomingDraft.number || '').trim();
+          deletedDraftNumbers = deletedDraftNumbers.filter(k => k !== dKey && k !== dNum);
+          const idx = drafts.findIndex(d => getDraftKey(d) === dKey || (dNum && String(d && d.number || '').trim() === dNum));
+          if (idx >= 0) drafts[idx] = incomingDraft;
+          else drafts.unshift(incomingDraft);
+        } else if (action === 'delete-catalog-item' && bodyData.catalogKey) {
+          const cKey = String(bodyData.catalogKey).toLowerCase();
+          if (cKey && !deletedCatalogKeys.includes(cKey)) deletedCatalogKeys.push(cKey);
+          catalog = catalog.filter(item => catalogItemKey(item) !== cKey);
+        } else if (action === 'save-catalog' && Array.isArray(bodyData.catalog)) {
+          if (Array.isArray(bodyData.deletedCatalogKeys)) {
+            for (const k of bodyData.deletedCatalogKeys) {
+              const lk = String(k || '').toLowerCase();
+              if (lk && !deletedCatalogKeys.includes(lk)) deletedCatalogKeys.push(lk);
+            }
+          }
+          // Resurrect any key explicitly present in incoming catalog if user clicked Add/Restore
+          const incomingKeys = new Set(bodyData.catalog.map(catalogItemKey).filter(Boolean));
+          if (bodyData.resurrectCatalogKeys) {
+            deletedCatalogKeys = deletedCatalogKeys.filter(k => !incomingKeys.has(k));
+          }
+          catalog = mergeCatalog(catalog, bodyData.catalog, deletedCatalogKeys);
+        } else if (action === 'save-profile' && bodyData.profile) {
+          profile = mergeProfiles(profile, Object.assign({}, bodyData.profile, {
+            updatedAt: bodyData.profile.updatedAt || new Date().toISOString()
+          }));
+        } else if (action === 'sync-backup') {
+          if (Array.isArray(bodyData.deletedNumbers)) {
+            for (const n of bodyData.deletedNumbers) {
+              if (n && !deletedNumbers.includes(n)) deletedNumbers.push(n);
+            }
+          }
+          if (Array.isArray(bodyData.deletedDraftNumbers)) {
+            for (const n of bodyData.deletedDraftNumbers) {
+              if (n && !deletedDraftNumbers.includes(n)) deletedDraftNumbers.push(n);
+            }
+          }
+          if (Array.isArray(bodyData.deletedCatalogKeys)) {
+            for (const k of bodyData.deletedCatalogKeys) {
+              const lk = String(k || '').toLowerCase();
+              if (lk && !deletedCatalogKeys.includes(lk)) deletedCatalogKeys.push(lk);
+            }
+          }
+          const quoteTombs = new Set(deletedNumbers);
+          const draftTombs = new Set(deletedDraftNumbers);
+          quotes = mergeQuoteCollections(quotes, bodyData.quotes || [], quoteTombs, q => String(q && q.number || '').trim());
+          drafts = mergeQuoteCollections(drafts, bodyData.drafts || [], draftTombs, getDraftKey);
+          profile = mergeProfiles(profile, bodyData.profile);
+        } else if (bodyData.quote && bodyData.quote.number) {
+          const incoming = bodyData.quote;
+          deletedNumbers = deletedNumbers.filter(n => n !== incoming.number);
+          const idx = quotes.findIndex(q => q.number === incoming.number);
+          if (idx >= 0) quotes[idx] = incoming;
+          else quotes.unshift(incoming);
+
+          // If saved quote matches a draft that was just finalized, clean that draft up
+          const dropKey = String(bodyData.removeDraftKey || incoming.draftId || incoming.number || '').trim();
+          if (dropKey) {
+            drafts = drafts.filter(d => getDraftKey(d) !== dropKey && String(d && d.number || '').trim() !== dropKey);
+            if (!deletedDraftNumbers.includes(dropKey)) deletedDraftNumbers.push(dropKey);
+          }
         }
-      }
 
-      // Filter out any tombstoned quotes to guarantee deletion permanence
-      mergedQuotes = mergedQuotes.filter(q => q && q.number && !deletedNumbers.includes(q.number));
-      mergedQuotes.sort((a, b) => String(b.savedAt || b.date || '').localeCompare(String(a.savedAt || a.date || '')));
-
-      const mergedCatalog = (Array.isArray(bodyData.catalog) && bodyData.catalog.length)
-        ? bodyData.catalog
-        : remote.catalog;
-
-      const mergedSequence = Math.max(remote.sequence || 1, bodyData.sequence || 1, mergedQuotes.length + 1);
-
-      const success = await saveRemoteDataWithRetry(mergedQuotes, mergedCatalog, mergedSequence, deletedNumbers);
-      if (success) {
-        return res.status(200).json({
-          ok: true,
-          quotes: mergedQuotes,
-          deletedNumbers: deletedNumbers,
-          catalog: mergedCatalog,
-          sequence: mergedSequence
+        const quoteTombSet = new Set(deletedNumbers);
+        const draftTombSet = new Set(deletedDraftNumbers);
+        quotes = quotes.filter(q => q && q.number && !quoteTombSet.has(q.number));
+        drafts = drafts.filter(d => {
+          const k = getDraftKey(d);
+          const n = String(d && d.number || '').trim();
+          return k && !draftTombSet.has(k) && (!n || !draftTombSet.has(n));
         });
-      } else {
-        return res.status(500).json({ ok: false, error: 'Could not sync with cloud storage' });
+
+        quotes.sort((a, b) => String(b.savedAt || b.date || '').localeCompare(String(a.savedAt || a.date || '')));
+        drafts.sort((a, b) => String(b.updatedAt || b.savedAt || b.date || '').localeCompare(String(a.updatedAt || a.savedAt || a.date || '')));
+
+        if (Array.isArray(bodyData.catalog) && action !== 'save-catalog') {
+          catalog = mergeCatalog(catalog, bodyData.catalog, deletedCatalogKeys);
+        }
+        if (bodyData.profile && action !== 'save-profile' && action !== 'sync-backup') {
+          profile = mergeProfiles(profile, bodyData.profile);
+        }
+        sequence = Math.max(sequence, Number(bodyData.sequence) || 1, quotes.length + 1);
+
+        return { quotes, drafts, deletedNumbers, deletedDraftNumbers, catalog, deletedCatalogKeys, profile, sequence };
+      });
+
+      if (result.ok) {
+        return res.status(200).json(buildApiResponse(result.state));
       }
+      return res.status(500).json({ ok: false, error: result.error || 'Could not sync with cloud storage' });
     }
 
     if (req.method === 'DELETE') {
       const url = new URL(req.url, 'http://localhost');
       const number = url.searchParams.get('number');
-      if (!number) return res.status(400).json({ ok: false, error: 'Quote number required' });
-
-      const remote = await getRemoteData();
-      let deletedNumbers = (remote.deletedNumbers || []).slice();
-      if (!deletedNumbers.includes(number)) deletedNumbers.push(number);
-      const filtered = remote.quotes.filter(q => q && q.number !== number);
-      await saveRemoteDataWithRetry(filtered, remote.catalog, remote.sequence, deletedNumbers);
-      return res.status(200).json({ ok: true, quotes: filtered, deletedNumbers: deletedNumbers });
+      const draftKey = url.searchParams.get('draftKey');
+      if (!number && !draftKey) {
+        return res.status(400).json({ ok: false, error: 'Quote number or draftKey required' });
+      }
+      const result = await saveRemoteWithMutation((remote) => {
+        const deletedNumbers = remote.deletedNumbers.slice();
+        const deletedDraftNumbers = remote.deletedDraftNumbers.slice();
+        let quotes = remote.quotes.slice();
+        let drafts = remote.drafts.slice();
+        if (number) {
+          if (!deletedNumbers.includes(number)) deletedNumbers.push(number);
+          quotes = quotes.filter(q => q && q.number !== number);
+        }
+        if (draftKey) {
+          if (!deletedDraftNumbers.includes(draftKey)) deletedDraftNumbers.push(draftKey);
+          drafts = drafts.filter(d => getDraftKey(d) !== draftKey && String(d && d.number || '').trim() !== draftKey);
+        }
+        return Object.assign({}, remote, { quotes, drafts, deletedNumbers, deletedDraftNumbers });
+      });
+      if (result.ok) {
+        return res.status(200).json(buildApiResponse(result.state));
+      }
+      return res.status(500).json({ ok: false, error: result.error || 'Delete failed' });
     }
 
     return res.status(405).json({ ok: false, error: 'Method not allowed' });
