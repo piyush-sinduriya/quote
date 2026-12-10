@@ -4694,7 +4694,7 @@
           }
         });
 
-        return { pageObj: page, width: vp.width, height: vp.height, runs: rawRuns, bands: pdfClusterYRuns(rawRuns, 4), images: images, gridYs: gridYs };
+        return { pageObj: page, width: vp.width, height: vp.height, runs: rawRuns, bands: pdfClusterYRuns(rawRuns, 4), images: images, gridYs: gridYs, hSegs: hSegs };
       }
 
       async function runOcrOnScannedPages(pages) {
@@ -4971,9 +4971,17 @@
             pdfClusterYRuns(itemRuns, 6).forEach(function (rb) { rowIntervals.push([rb.y - 6, rb.y + 8]); });
           }
 
+          var medianAnchorStep = 90;
+          if (anchors && anchors.length >= 2) {
+            var steps = [];
+            for (var si2 = 1; si2 < anchors.length; si2++) steps.push(anchors[si2].y - anchors[si2 - 1].y);
+            steps.sort(function (a, b) { return a - b; });
+            medianAnchorStep = steps[Math.floor(steps.length / 2)] || 90;
+          }
           var pageItemEntries = [];
-          rowIntervals.forEach(function (iv) {
+          rowIntervals.forEach(function (iv, ivIdx) {
             var rTop = iv[0], rBot = iv[1];
+            var isLastRowOnPage = (ivIdx === rowIntervals.length - 1);
             var runsInRow = itemRuns.filter(function (r) { return r.y >= rTop - 2 && r.y <= rBot + 2; });
             if (!runsInRow.length) return;
 
@@ -5041,11 +5049,71 @@
 
             if (!cleanDash(name) && !cleanDash(code) && (rate == null || rate <= 0)) return;
 
-            var rowImgs = pg.images.filter(function (im) { return im.cy >= rTop - 5 && im.cy <= rBot + 5; });
-            rowImgs.sort(function (a, b) { return (b.w * b.h) - (a.w * a.h); });
-            var imgBox = rowImgs.length ? rowImgs[0] : null;
+            var photoCol = pgCols.find(function (c) { return c.role === 'photo'; });
+            var rowMidY = (rTop + rBot) / 2;
+            var rowImgs = pg.images.filter(function (im) {
+              var ovY = Math.min(rBot, im.bottom) - Math.max(rTop, im.top);
+              if (ovY < 10) return false;
+              if (photoCol) {
+                var ovX = Math.min(photoCol.rightBound + 4, im.right) - Math.max(photoCol.leftBound - 4, im.left);
+                if (ovX < 10) return false;
+              }
+              return true;
+            });
+            rowImgs.sort(function (a, b) {
+              var aCenterIn = (a.cy >= rTop && a.cy <= rBot) ? 0 : 1;
+              var bCenterIn = (b.cy >= rTop && b.cy <= rBot) ? 0 : 1;
+              if (aCenterIn !== bCenterIn) return aCenterIn - bCenterIn;
+              var distA = Math.abs(a.cy - rowMidY);
+              var distB = Math.abs(b.cy - rowMidY);
+              if (Math.abs(distA - distB) > 6) return distA - distB;
+              var ovA = Math.min(rBot, a.bottom) - Math.max(rTop, a.top);
+              var ovB = Math.min(rBot, b.bottom) - Math.max(rTop, b.top);
+              return ovB - ovA;
+            });
+            var pickedIm = rowImgs.length ? rowImgs[0] : null;
+            var imgBox = null;
+            if (pickedIm) {
+              var cLeft = pickedIm.left;
+              var cRight = pickedIm.right;
+              if (photoCol && (cRight - cLeft) > (photoCol.rightBound - photoCol.leftBound) * 1.8) {
+                cLeft = Math.max(cLeft, photoCol.leftBound + 1.5);
+                cRight = Math.min(cRight, photoCol.rightBound - 1.5);
+              }
+              var estBotBound = isLastRowOnPage ? Math.min(rBot, rTop + medianAnchorStep * 1.45) : rBot;
+              var cTop = Math.max(pickedIm.top, rTop + 1.5);
+              var cBot = Math.min(pickedIm.bottom, estBotBound - 1.5);
+              var rowSpanH = Math.max(24, estBotBound - rTop);
+              var rowAnchorMidY = rTop + rowSpanH * 0.5;
+              var minSegOverlap = Math.min(40, Math.max(12, (cRight - cLeft) * 0.5));
+              var hSegsList = Array.isArray(pg.hSegs) ? pg.hSegs : [];
+              var bestTopLine = null;
+              var bestBotLine = null;
+              hSegsList.forEach(function (seg) {
+                var segOvX = Math.min(cRight + 4, seg.x2) - Math.max(cLeft - 4, seg.x1);
+                if (segOvX < minSegOverlap) return;
+                if (seg.y >= rTop - 4 && seg.y <= Math.min(rowAnchorMidY - 8, rTop + rowSpanH * 0.32)) {
+                  if (bestTopLine == null || seg.y > bestTopLine) bestTopLine = seg.y;
+                }
+                if (seg.y >= Math.max(rowAnchorMidY + 8, estBotBound - rowSpanH * 0.35) && seg.y <= estBotBound + 8) {
+                  if (bestBotLine == null || seg.y < bestBotLine) bestBotLine = seg.y;
+                }
+              });
+              if (bestTopLine != null) cTop = Math.max(cTop, bestTopLine + 1.5);
+              if (bestBotLine != null) cBot = Math.min(cBot, bestBotLine - 1.5);
+              pg.images.forEach(function (other) {
+                if (other === pickedIm) return;
+                var oOvX = Math.min(cRight, other.right) - Math.max(cLeft, other.left);
+                if (oOvX < Math.max(10, (cRight - cLeft) * 0.4)) return;
+                if (other.cy > rBot - 8 && other.top > rTop + rowSpanH * 0.5 && other.top < cBot) {
+                  cBot = Math.min(cBot, other.top - 3);
+                }
+              });
+              if (cRight - cLeft >= 10 && cBot - cTop >= 14) {
+                imgBox = { left: cLeft, top: cTop, right: cRight, bottom: cBot, w: cRight - cLeft, h: cBot - cTop };
+              }
+            }
             if (!imgBox && usedOcr) {
-              var photoCol = pgCols.find(function (c) { return c.role === 'photo'; });
               if (photoCol && rBot - rTop > 22) {
                 imgBox = { left: photoCol.leftBound + 3, top: rTop + 2, w: Math.max(20, (photoCol.rightBound - photoCol.leftBound) - 6), h: Math.max(20, (rBot - rTop) - 4) };
               }
