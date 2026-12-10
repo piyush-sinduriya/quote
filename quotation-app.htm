@@ -3402,6 +3402,7 @@
         }
         target.innerHTML = pages.join('');
         if (isActiveQuote) {
+          if (typeof syncDocumentTitleForQuote === 'function') syncDocumentTitleForQuote(quote);
           updateColumnPillsUI(quote);
           var previewColCount = document.getElementById('preview-col-count');
           if (previewColCount) previewColCount.textContent = activeCols.length;
@@ -3426,12 +3427,35 @@
         }
       }
 
+      function buildQuotePdfFileName(quote) {
+        var now = new Date();
+        var todayLabel = String(now.getDate()).padStart(2, '0') + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + now.getFullYear();
+        var customer = (quote && quote.customer) || {};
+        var custName = String(customer.name || '').trim();
+        var compName = String(customer.company || '').trim();
+        var party = '';
+        if (custName && compName && custName.toLowerCase() !== compName.toLowerCase()) {
+          party = compName + ' - ' + custName;
+        } else {
+          party = compName || custName;
+        }
+        var fallbackNum = String((quote && quote.number) || '').trim();
+        var raw = party ? (todayLabel + ' - ' + party) : (fallbackNum ? (todayLabel + ' - ' + fallbackNum) : (todayLabel + ' - Quotation'));
+        return raw.replace(/[<>:"/\\|?*\x00-\x1f]+/g, '-').replace(/\s+/g, ' ').replace(/[ .-]+$/g, '').trim() || (todayLabel + ' - Quotation');
+      }
+
+      function syncDocumentTitleForQuote(quote) {
+        if (window.__activePrintTitle) return;
+        document.title = buildQuotePdfFileName(quote);
+      }
+
       function quotePrintHtml(quote) {
         var preview = document.createElement('div');
         renderPreview(quote, preview);
         var style = document.querySelector('style');
         var baseHref = new URL('.', window.location.href).href;
-        return '<!doctype html><html><head><meta charset="utf-8"><base href="' + escapeHtml(baseHref) + '"><style>' + (style ? style.textContent : '') + '</style></head><body><div id="preview" class="quote-preview-pages">' + preview.innerHTML + '</div></body></html>';
+        var docTitle = buildQuotePdfFileName(quote);
+        return '<!doctype html><html><head><meta charset="utf-8"><title>' + escapeHtml(docTitle) + '</title><base href="' + escapeHtml(baseHref) + '"><style>' + (style ? style.textContent : '') + '</style></head><body><div id="preview" class="quote-preview-pages">' + preview.innerHTML + '</div></body></html>';
       }
 
       function missingGstProducts(quote) {
@@ -3819,13 +3843,26 @@
         printPreview.className = 'quote-preview-pages';
         document.body.appendChild(printPreview);
         renderPreview(quote, printPreview);
+        var previousTitle = document.title;
+        var pdfFileTitle = buildQuotePdfFileName(quote);
+        window.__activePrintTitle = pdfFileTitle;
+        document.title = pdfFileTitle;
         var clearPrintPreview = function () {
           var current = document.getElementById('print-preview');
           if (current) current.remove();
+          setTimeout(function () {
+            window.__activePrintTitle = null;
+            if (typeof state === 'object' && state && state.draft) {
+              syncDocumentTitleForQuote(state.draft);
+            } else {
+              document.title = previousTitle;
+            }
+          }, 400);
         };
         window.addEventListener('afterprint', clearPrintPreview, { once: true });
         showToast('Preparing A4 print preview…');
         waitForPrintLayout(printPreview).then(function () {
+          document.title = pdfFileTitle;
           window.print();
           setTimeout(clearPrintPreview, 120000);
         });
@@ -3869,7 +3906,7 @@
           if (!saved) throw new Error('The quotation data could not be saved.');
           return requestPdfBlob(quote);
         }).then(function (blob) {
-          triggerPdfDownload(blob, quote.number);
+          triggerPdfDownload(blob, buildQuotePdfFileName(quote));
           showToast('PDF downloaded. A backup is saved in Documents · QuoteDesk · PDFs.');
         }).catch(function (error) {
           return downloadPdfWithoutDesktopApp(quote).catch(function () {
@@ -6109,7 +6146,12 @@
       });
 
       window.addEventListener('beforeprint', function () {
-        if (view !== 'new') {
+        if (window.__activePrintTitle) {
+          document.title = window.__activePrintTitle;
+        } else if (typeof state === 'object' && state && state.draft) {
+          document.title = buildQuotePdfFileName(state.draft);
+        }
+        if (view !== 'new' && !document.getElementById('print-preview')) {
           view = 'new';
           renderApp();
         }
