@@ -1451,6 +1451,11 @@
         if (pushLocalDiffs && hasUnsyncedLocal) {
           cloudPushBackup(true);
         }
+        setTimeout(function () {
+          compressStateOversizedImages(state, 95000).then(function (compRes) {
+            if (compRes && compRes.compressedCount > 0) persist();
+          });
+        }, 250);
         return true;
       }
 
@@ -2461,12 +2466,21 @@
 
       function closeProductPicker() {
         var picker = document.getElementById('product-picker');
-        if (picker) picker.remove();
+        if (picker) {
+          picker._lastInput = null;
+          picker._lastQuery = null;
+          picker.remove();
+        }
       }
 
       function showProductPicker(input, queryText) {
         if (!input || !input.isConnected) return;
-        var picker = document.getElementById('product-picker');
+        var query = normalizeCatalogText(queryText);
+        var existingPicker = document.getElementById('product-picker');
+        if (existingPicker && existingPicker._lastInput === input && existingPicker._lastQuery === query) {
+          return;
+        }
+        var picker = existingPicker;
         if (!picker) {
           picker = document.createElement('div');
           picker.id = 'product-picker';
@@ -2474,26 +2488,37 @@
           picker.setAttribute('role', 'listbox');
           document.body.appendChild(picker);
         }
-        var query = normalizeCatalogText(queryText);
-        var matches = (state.catalog || []).map(function (item, index) { return { item: item, index: index }; }).filter(function (entry) {
-          if (!query) return true;
-          return [entry.item.code, entry.item.name, entry.item.spec].some(function (value) { return normalizeCatalogText(value).indexOf(query) >= 0; });
-        });
+        picker._lastInput = input;
+        picker._lastQuery = query;
+        var catalogList = state.catalog || [];
+        var matches = [];
+        for (var ci = 0; ci < catalogList.length; ci++) {
+          var item = catalogList[ci];
+          if (!query || normalizeCatalogText(item.code).indexOf(query) >= 0 || normalizeCatalogText(item.name).indexOf(query) >= 0 || normalizeCatalogText(item.spec).indexOf(query) >= 0) {
+            matches.push({ item: item, index: ci });
+          }
+        }
+        var maxPickerRows = 24;
+        var visibleMatches = matches.slice(0, maxPickerRows);
         productPickerActiveIndex = 0;
-        if (!state.catalog || !state.catalog.length) {
+        if (!catalogList.length) {
           picker.innerHTML = '<div class="product-picker-empty">Your catalog is empty.<br><button class="text-button" data-view="catalog">Add or import products</button></div>';
         } else if (!matches.length) {
           picker.innerHTML = '<div class="product-picker-empty">No matching product. Add it to the catalog to reuse its details.</div>';
         } else {
-          picker.innerHTML = matches.map(function (entry, index) {
-            var item = entry.item;
-            var photo = item.image ? '<img src="' + escapeHtml(item.image) + '" alt="">' : '<span class="product-option-photo">▦</span>';
-            var details = [item.code ? 'Code ' + item.code : '', item.spec || ''].filter(Boolean).join(' · ');
-            var price = item.rate !== '' && item.rate != null ? money(item.rate, state.draft.currency) : 'Price not set';
-            var gst = item.gstRate !== '' && item.gstRate != null ? 'GST ' + item.gstRate + '%' : 'GST not set';
+          var optsHtml = visibleMatches.map(function (entry, index) {
+            var pItem = entry.item;
+            var photo = pItem.image ? '<img loading="lazy" decoding="async" src="' + escapeHtml(pItem.image) + '" alt="">' : '<span class="product-option-photo">▦</span>';
+            var details = [pItem.code ? 'Code ' + pItem.code : '', pItem.spec || ''].filter(Boolean).join(' · ');
+            var price = pItem.rate !== '' && pItem.rate != null ? money(pItem.rate, state.draft.currency) : 'Price not set';
+            var gst = pItem.gstRate !== '' && pItem.gstRate != null ? 'GST ' + pItem.gstRate + '%' : 'GST not set';
             return '<button type="button" class="product-option' + (index === 0 ? ' active' : '') + '" role="option" aria-selected="' + (index === 0 ? 'true' : 'false') + '" data-product-select data-item-index="' + input.getAttribute('data-index') + '" data-product-index="' + entry.index + '">' +
-              photo + '<span style="min-width:0"><span class="product-option-name">' + escapeHtml(item.name || item.code || 'Product') + '</span><span class="product-option-detail">' + escapeHtml(details || 'No specifications') + '</span></span><span class="product-option-price">' + escapeHtml(price) + '<span class="product-option-detail">' + escapeHtml(gst) + '</span></span></button>';
+              photo + '<span style="min-width:0"><span class="product-option-name">' + escapeHtml(pItem.name || pItem.code || 'Product') + '</span><span class="product-option-detail">' + escapeHtml(details || 'No specifications') + '</span></span><span class="product-option-price">' + escapeHtml(price) + '<span class="product-option-detail">' + escapeHtml(gst) + '</span></span></button>';
           }).join('');
+          if (matches.length > maxPickerRows) {
+            optsHtml += '<div class="product-picker-empty" style="padding:7px 10px;font-size:10px">Showing top ' + maxPickerRows + ' of ' + matches.length + ' items — type to filter</div>';
+          }
+          picker.innerHTML = optsHtml;
         }
         var rect = input.getBoundingClientRect();
         var width = Math.min(Math.max(300, rect.width), Math.max(220, window.innerWidth - 24));
@@ -2786,8 +2811,45 @@
         });
       }
 
-      function persist() {
-        if (draftDirty && state.draft) {
+      var previewRenderTimer = null;
+      var pickerFilterTimer = null;
+
+      function updateLiveEditorNumbers() {
+        var quote = typeof state === 'object' && state ? state.draft : null;
+        if (!quote) return;
+        var sum = totals(quote);
+        var totalTarget = document.getElementById('editor-total');
+        if (totalTarget) totalTarget.textContent = money(sum.grand, quote.currency);
+        var floatTotal = document.getElementById('mobile-float-total');
+        if (floatTotal) floatTotal.textContent = money(sum.grand, quote.currency);
+        (quote.items || []).forEach(function (item, index) {
+          var rowTotal = document.getElementById('row-total-' + index);
+          if (rowTotal) {
+            var c = itemCalculations(item, quote);
+            rowTotal.textContent = item.code || item.name ? money(c.taxable, quote.currency) : '—';
+          }
+        });
+        (quote.otherCharges || []).forEach(function (ch, idx) {
+          var ocEl = document.getElementById('other-charge-total-' + idx);
+          if (ocEl) {
+            var amt = number(ch.amount);
+            var gstR = (ch.gstRate !== '' && ch.gstRate != null) ? number(ch.gstRate) : 0;
+            var rowTot = amt + (amt > 0 && gstR > 0 ? Math.round((amt * gstR / 100) * 100) / 100 : 0);
+            ocEl.textContent = rowTot > 0 ? money(rowTot, quote.currency) : '—';
+          }
+        });
+      }
+
+      function schedulePreviewRender(delay) {
+        if (previewRenderTimer) clearTimeout(previewRenderTimer);
+        previewRenderTimer = setTimeout(function () {
+          previewRenderTimer = null;
+          if (view === 'new') renderPreview();
+        }, delay == null ? 100 : delay);
+      }
+
+      function persist(skipDraftClone) {
+        if (!skipDraftClone && draftDirty && state.draft) {
           state.draft.status = 'Draft';
           state.draft.savedAt = new Date().toISOString();
           upsertDraft(state.draft);
@@ -2795,10 +2857,18 @@
         updateDraftCount();
         state.clientSavedAt = new Date().toISOString();
         var snapshot = JSON.stringify(state);
-        var localSaved = false;
         try {
-          localStorage.setItem(storageKey, snapshot);
-          localSaved = true;
+          if (snapshot.length <= 1600000) {
+            localStorage.setItem(storageKey, snapshot);
+          } else {
+            var liteState = Object.assign({}, state, {
+              _idbOnlyImages: true,
+              catalog: (state.catalog || []).map(function (c) {
+                return c && c.image && c.image.length > 40000 ? Object.assign({}, c, { image: '' }) : c;
+              })
+            });
+            localStorage.setItem(storageKey, JSON.stringify(liteState));
+          }
         } catch (error) {}
         idbSaveState(snapshot);
         if (dataStoreReady) {
@@ -2809,18 +2879,23 @@
             flushDataStore().then(function (saved) {
               if (!saved) showToast('Could not save to Documents · QuoteDesk. Your changes are kept in this browser for now.');
             });
-          }, 180);
+          }, 450);
           return true;
         }
         return true;
       }
 
-      function persistDraftSoon() {
+      function persistDraftSoon(delay) {
         if (draftPersistTimer) clearTimeout(draftPersistTimer);
         draftPersistTimer = setTimeout(function () {
           draftPersistTimer = null;
-          persist();
-        }, 120);
+          var runPersist = function () { persist(true); };
+          if (typeof window.requestIdleCallback === 'function') {
+            window.requestIdleCallback(runPersist, { timeout: 400 });
+          } else {
+            runPersist();
+          }
+        }, delay == null ? 650 : delay);
       }
 
       function persistPendingDraftNow() {
@@ -2997,11 +3072,13 @@
       }
 
       function quoteSignature(quote) {
-        var copy = JSON.parse(JSON.stringify(quote || {}));
-        delete copy.status;
-        delete copy.savedAt;
-        delete copy.isSample;
-        return JSON.stringify(copy);
+        return JSON.stringify(quote || {}, function (key, val) {
+          if (key === 'status' || key === 'savedAt' || key === 'isSample') return undefined;
+          if (typeof val === 'string' && val.length > 512 && val.indexOf('data:image/') === 0) {
+            return 'img:' + val.length + ':' + val.slice(-24);
+          }
+          return val;
+        });
       }
 
       function isDraftQuote(quote, quoteList) {
@@ -3078,10 +3155,11 @@
       }
 
       function updateSaveButtonState() {
-        var isSaved = (state.draft && state.draft.status === 'Saved' && !draftDirty);
-        var isDraftSaved = (state.draft && state.draft.status === 'Draft' && !draftDirty && hasQuoteContent(state.draft));
+        var isSaved = Boolean(state.draft && state.draft.status === 'Saved' && !draftDirty);
+        var isDraftSaved = Boolean(state.draft && state.draft.status === 'Draft' && !draftDirty && hasQuoteContent(state.draft));
         var topSaveBtn = document.querySelector('.topbar [data-action="save-quote"]');
-        if (topSaveBtn) {
+        if (topSaveBtn && topSaveBtn._savedFlag !== isSaved) {
+          topSaveBtn._savedFlag = isSaved;
           if (isSaved) {
             topSaveBtn.innerHTML = '<span>&#10003;</span> Saved';
             topSaveBtn.style.background = '#15803d';
@@ -3093,13 +3171,15 @@
           }
         }
         var topDraftBtn = document.querySelector('.topbar [data-action="save-draft"]');
-        if (topDraftBtn) {
+        if (topDraftBtn && topDraftBtn._draftSavedFlag !== isDraftSaved) {
+          topDraftBtn._draftSavedFlag = isDraftSaved;
           topDraftBtn.innerHTML = isDraftSaved
             ? '<span>&#10003;</span> <span class="full-label">Draft saved</span><span class="mobile-label">Draft</span>'
             : '<span>&#128221;</span> <span class="full-label">Save draft</span><span class="mobile-label">Draft</span>';
         }
         var bottomSaveBtn = document.querySelector('.bottom-actions [data-action="save-quote"]');
-        if (bottomSaveBtn) {
+        if (bottomSaveBtn && bottomSaveBtn._savedFlag !== isSaved) {
+          bottomSaveBtn._savedFlag = isSaved;
           if (isSaved) {
             bottomSaveBtn.innerHTML = '<span>&#10003;</span> Saved';
             bottomSaveBtn.style.background = '#15803d';
@@ -3111,7 +3191,8 @@
           }
         }
         var bottomDraftBtn = document.querySelector('.bottom-actions [data-action="save-draft"]');
-        if (bottomDraftBtn) {
+        if (bottomDraftBtn && bottomDraftBtn._draftSavedFlag !== isDraftSaved) {
+          bottomDraftBtn._draftSavedFlag = isDraftSaved;
           bottomDraftBtn.innerHTML = isDraftSaved
             ? '<span>&#10003;</span> Draft saved'
             : '<span>&#128221;</span> Save to Draft';
@@ -3128,7 +3209,10 @@
         if (view === 'new') page.innerHTML = renderNew();
         if (view === 'drafts') page.innerHTML = renderDrafts();
         if (view === 'saved') page.innerHTML = renderSaved();
-        if (view === 'catalog') page.innerHTML = renderCatalog();
+        if (view === 'catalog') {
+          page.innerHTML = renderCatalog();
+          if (typeof ensureCatalogAutoNameButton === 'function') ensureCatalogAutoNameButton();
+        }
         if (view === 'settings') page.innerHTML = renderSettings();
         if (view === 'new') {
           renderPreview();
@@ -3948,7 +4032,7 @@
             '<td><input aria-label="Product code" list="product-codes" data-catalog-field="code" data-index="' + index + '" value="' + escapeHtml(item.code || '') + '" placeholder="Code / SKU"></td>' +
             '<td><input aria-label="Product name" data-catalog-field="name" data-index="' + index + '" value="' + escapeHtml(item.name || '') + '" placeholder="Product name"></td>' +
             '<td><input class="catalog-spec" aria-label="Specifications" data-catalog-field="spec" data-index="' + index + '" value="' + escapeHtml(item.spec || '') + '" placeholder="Size, material, details"></td>' +
-            '<td><label class="image-select catalog-photo" title="Choose product photo">' + (item.image ? '<img src="' + escapeHtml(item.image) + '" alt="Product photo">' : '<span>＋<small>Photo</small></span>') + '<input type="file" accept="image/*" data-catalog-image data-index="' + index + '" aria-label="Choose product photo"></label></td>' +
+            '<td><label class="image-select catalog-photo" title="Choose product photo">' + (item.image ? '<img loading="lazy" decoding="async" src="' + escapeHtml(item.image) + '" alt="Product photo">' : '<span>＋<small>Photo</small></span>') + '<input type="file" accept="image/*" data-catalog-image data-index="' + index + '" aria-label="Choose product photo"></label></td>' +
             '<td><input aria-label="Unit price before GST" type="number" min="0" step="any" data-catalog-field="rate" data-index="' + index + '" value="' + escapeHtml(item.rate == null ? '' : item.rate) + '" placeholder="Price"></td>' +
             '<td><input aria-label="Product GST percentage" type="number" min="0" max="100" step="any" data-catalog-field="gstRate" data-index="' + index + '" value="' + escapeHtml(item.gstRate == null ? '' : item.gstRate) + '" placeholder="%"></td>' +
             '<td><button type="button" class="icon-button" data-action="remove-catalog" data-index="' + index + '" aria-label="Remove product">×</button></td>' +
@@ -5246,7 +5330,7 @@
         if (target.hasAttribute('data-company')) {
           state.profile[target.getAttribute('data-company')] = target.value;
           state.profile.updatedAt = new Date().toISOString();
-          persist();
+          persistDraftSoon();
           cloudSaveProfile(false);
           return;
         }
@@ -5254,7 +5338,7 @@
           var catalogIndex = Number(target.getAttribute('data-index'));
           var catalogField = target.getAttribute('data-catalog-field');
           if (state.catalog[catalogIndex]) state.catalog[catalogIndex][catalogField] = target.value;
-          persist();
+          persistDraftSoon();
           cloudSaveCatalog();
           return;
         }
@@ -5271,10 +5355,19 @@
           if (state.draft.items[index]) state.draft.items[index][field] = target.value;
           draftDirty = true;
           state.draft.isSample = false;
-          if (target.hasAttribute('data-catalog-search')) showProductPicker(target, target.value);
+          if (target.hasAttribute('data-catalog-search')) {
+            if (pickerFilterTimer) clearTimeout(pickerFilterTimer);
+            var searchEl = target;
+            var searchVal = target.value;
+            pickerFilterTimer = setTimeout(function () {
+              pickerFilterTimer = null;
+              if (document.activeElement === searchEl) showProductPicker(searchEl, searchVal);
+            }, 55);
+          }
           if (field === 'discountType') {
-            persist();
-            renderApp();
+            updateLiveEditorNumbers();
+            schedulePreviewRender(20);
+            persistDraftSoon();
             return;
           }
         } else if (target.hasAttribute('data-bind')) {
@@ -5296,8 +5389,9 @@
           return;
         }
         if (view === 'new') {
-          renderPreview();
+          updateLiveEditorNumbers();
           updateSaveButtonState();
+          schedulePreviewRender(100);
         }
         persistDraftSoon();
       });
@@ -5406,7 +5500,7 @@
         }
         if (target.hasAttribute('data-company')) {
           state.profile[target.getAttribute('data-company')] = target.value;
-          persist();
+          persistDraftSoon();
           return;
         }
         if (target.hasAttribute('data-other-field')) {
@@ -5415,16 +5509,25 @@
           var ocChList = ensureQuoteOtherChargesArray(state.draft);
           if (ocChList[ocChIdx]) ocChList[ocChIdx][ocChField] = target.value;
           draftDirty = true;
-          persist();
-          renderPreview();
+          updateLiveEditorNumbers();
+          schedulePreviewRender(40);
+          persistDraftSoon();
           return;
         }
         if (target.hasAttribute('data-bind')) {
           var bindPath = target.getAttribute('data-bind');
           updatePath(state.draft, bindPath, target.type === 'checkbox' ? target.checked : target.value);
           draftDirty = true;
-          persist();
-          if (bindPath === 'date' || bindPath === 'validUntil' || bindPath === 'includeTerms' || bindPath === 'discount' || bindPath === 'discountType' || bindPath === 'freight' || bindPath === 'tax' || bindPath === 'taxRate' || bindPath === 'other') renderPreview();
+          if (target.type === 'checkbox' || target.tagName === 'SELECT') {
+            persistDraftSoon();
+            renderPreview();
+          } else {
+            updateLiveEditorNumbers();
+            if (bindPath === 'date' || bindPath === 'validUntil' || bindPath === 'includeTerms' || bindPath === 'discount' || bindPath === 'discountType' || bindPath === 'freight' || bindPath === 'tax' || bindPath === 'taxRate' || bindPath === 'other' || bindPath === 'customer.company' || bindPath === 'customer.name') {
+              schedulePreviewRender(40);
+            }
+            persistDraftSoon();
+          }
         }
       });
 
@@ -5698,15 +5801,6 @@
         }
       }
 
-      if (typeof MutationObserver !== 'undefined') {
-        var pageRootEl = document.getElementById('page-content') || document.body;
-        if (pageRootEl) {
-          new MutationObserver(function () {
-            ensureCatalogAutoNameButton();
-          }).observe(pageRootEl, { childList: true, subtree: true });
-        }
-      }
-
       // Startup logical product naming, dedupe & oversized image compaction
       setTimeout(function () {
         ensureCatalogAutoNameButton();
@@ -5716,7 +5810,7 @@
             persist();
             if (typeof view !== 'undefined' && (view === 'catalog' || view === 'new')) renderApp();
           }
-          compressStateOversizedImages(state, 140000).then(function (res) {
+          compressStateOversizedImages(state, 95000).then(function (res) {
             if (res && res.compressedCount > 0) {
               persist();
               if (typeof view !== 'undefined' && (view === 'catalog' || view === 'new')) renderApp();
@@ -5920,10 +6014,15 @@
             nextQ = Math.round(nextQ * 1000) / 1000;
             qItem.qty = nextQ;
             draftDirty = true;
-            persist();
-            renderApp();
             var qInput = document.querySelector('[data-item-field="qty"][data-index="' + qIdx + '"]');
-            if (qInput) qInput.focus();
+            if (qInput) {
+              qInput.value = nextQ;
+              qInput.focus();
+            }
+            updateLiveEditorNumbers();
+            updateSaveButtonState();
+            renderPreview();
+            persistDraftSoon();
           }
           return;
         }
@@ -6193,7 +6292,7 @@
         if (shell) shell.classList.add('is-authenticated');
         Promise.all([initializeDataStore(), idbLoadState()]).then(function (results) {
           var idbState = results[1];
-          if (idbState && latestStateTimestamp(idbState) > latestStateTimestamp(state)) {
+          if (idbState && ((state && state._idbOnlyImages && latestStateTimestamp(idbState) >= latestStateTimestamp(state)) || latestStateTimestamp(idbState) > latestStateTimestamp(state))) {
             state = idbState;
           }
           startFreshQuotationAfterRefresh();
