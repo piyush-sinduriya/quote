@@ -189,7 +189,7 @@
       border: 1px dashed #cad4e6; border-radius: 7px; color: #8290a8; background: #fafbff; cursor: pointer;
     }
     .image-select:hover { border-color: #8fa6ff; background: #f4f6ff; }
-    .image-select img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+    .image-select img { width: 100%; height: 100%; object-fit: fill; background: #fff; }
     .image-select span { display: grid; justify-items: center; font-size: 16px; line-height: 1; }
     .image-select small { margin-top: 3px; font-size: 8px; }
     .image-select input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; opacity: 0; cursor: pointer; }
@@ -228,6 +228,22 @@
     .storage-path-row span { color: var(--muted); overflow-wrap: anywhere; }
     .charge-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
     .charges-divider { grid-column: 1 / -1; border-top: 1px dashed var(--line); margin: 2px 0; }
+    .other-charges-block { grid-column: 1 / -1; display: grid; gap: 8px; }
+    .other-charges-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .other-charges-header label { margin: 0; font-size: 11px; font-weight: 700; color: #36455d; }
+    .other-charges-list { display: grid; gap: 8px; }
+    .other-charge-row {
+      display: grid;
+      grid-template-columns: minmax(150px, 1.75fr) minmax(105px, 1fr) minmax(96px, 0.85fr) auto auto;
+      gap: 8px;
+      align-items: center;
+    }
+    .other-gst-prefix span { font-size: 10px; font-weight: 700; padding: 0 7px; white-space: nowrap; }
+    .other-charge-total-tag { font-size: 11px; font-weight: 700; color: #334563; white-space: nowrap; min-width: 72px; text-align: right; }
+    @media (max-width: 760px) {
+      .other-charge-row { grid-template-columns: 1fr 1fr; }
+      .other-charge-row > input[data-other-field="label"] { grid-column: 1 / -1; }
+    }
     .tax-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .helper { margin: 5px 0 0; color: #98a2b3; font-size: 9px; line-height: 1.4; }
     .bottom-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0; }
@@ -284,8 +300,8 @@
     .col-pill.auto-hidden:hover { border-color: #94a3b8; color: #1e293b; }
     .col-pill-check { font-size: 10px; font-weight: 700; }
     .col-pill-status { font-size: 9.5px; font-weight: 500; opacity: .85; }
-    .quote-item-image-box { width: 100%; max-width: 100%; min-height: 82px; height: 128px; display: flex; align-items: center; justify-content: center; margin: 0 auto; padding: 3px; box-sizing: border-box; overflow: hidden; border: 1px solid #d3d7dc; border-radius: 3px; background: #fff; color: #9aa0a8; font-size: 9px; }
-    .quote-item-image-box img { display: block; width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; margin: auto; }
+    .quote-item-image-box { width: 100%; max-width: 100%; min-height: 88px; height: 128px; display: flex; align-items: center; justify-content: center; margin: 0 auto; padding: 0; box-sizing: border-box; overflow: hidden; border: 1px solid #d3d7dc; border-radius: 3px; background: #fff; color: #9aa0a8; font-size: 9px; }
+    .quote-item-image-box img { display: block; width: 100%; height: 100%; max-width: 100%; max-height: 100%; object-fit: fill; margin: 0; }
     .quote-items .quote-summary-row td { padding: 3px 4px; font-size: 8px; line-height: 1.1; }
     .quote-items .quote-grand-row td { background: #bfd2e7; font-weight: 800; }
     .quote-items .quote-grand-row td:first-child { text-align: left; }
@@ -949,9 +965,9 @@
       .quote-page-items-3 .quote-item-image-box { height: 41mm; max-height: 45mm; }
       .quote-page-items-4 .quote-item-image-box { height: 33mm; max-height: 37mm; }
       .quote-page-items-5 .quote-item-image-box { height: 29mm; max-height: 31mm; }
-      /* Never let an item photo exceed or get clipped inside its A4 table column. */
-      .quote-item-image-box { width: 100%; max-width: 100%; height: 29mm; padding: 1mm; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 8pt; }
-      .quote-item-image-box img { width: auto !important; height: auto !important; max-width: 100% !important; max-height: 100% !important; object-fit: contain !important; }
+      /* Fill the item image box completely edge-to-edge without cutting the photo. */
+      .quote-item-image-box { width: 100%; max-width: 100%; height: 29mm; padding: 0; box-sizing: border-box; display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 8pt; }
+      .quote-item-image-box img { display: block !important; width: 100% !important; height: 100% !important; max-width: 100% !important; max-height: 100% !important; object-fit: fill !important; margin: 0 !important; }
       .quote-items th.align-right, .quote-items td.align-right { text-align: right !important; }
       .quote-items th.align-center, .quote-items td.align-center { text-align: center !important; }
       .quote-items th.align-left, .quote-items td.align-left { text-align: left !important; }
@@ -2319,6 +2335,39 @@
         return { code: '', name: '', spec: '', qty: 1, rate: '', gstRate: '', discount: '', discountType: 'percent' };
       }
 
+      function blankOtherCharge() {
+        return { label: '', amount: '', gstRate: '' };
+      }
+
+      function getEffectiveOtherCharges(quote) {
+        if (!quote) return [];
+        if (Array.isArray(quote.otherCharges)) {
+          return quote.otherCharges.map(function (ch) {
+            return {
+              label: String(ch && ch.label != null ? ch.label : ''),
+              amount: ch && ch.amount != null ? ch.amount : '',
+              gstRate: ch && ch.gstRate != null ? ch.gstRate : ''
+            };
+          });
+        }
+        var legacyAmt = number(quote.other);
+        var legacyLbl = String(quote.otherLabel || '').trim();
+        if (legacyAmt > 0 || legacyLbl) {
+          return [{ label: legacyLbl || 'Other charges', amount: legacyAmt || '', gstRate: '' }];
+        }
+        return [];
+      }
+
+      function ensureQuoteOtherChargesArray(quote) {
+        if (!quote) return [];
+        if (!Array.isArray(quote.otherCharges)) {
+          var migrated = getEffectiveOtherCharges(quote);
+          quote.otherCharges = migrated.length ? migrated : [blankOtherCharge()];
+        }
+        if (!quote.otherCharges.length) quote.otherCharges.push(blankOtherCharge());
+        return quote.otherCharges;
+      }
+
       function blankQuote(sequence, terms) {
         return {
           number: makeNumber(sequence),
@@ -2337,6 +2386,7 @@
           taxRate: 18,
           otherLabel: '',
           other: '',
+          otherCharges: [blankOtherCharge()],
           note: '',
           includeTerms: true,
           terms: terms == null ? defaultTerms : terms
@@ -2673,6 +2723,19 @@
           });
           /* Product-level GST is the source of truth whenever product GST percentages exist. */
           if (hasProductGst) quote.taxMode = 'product';
+          if (!Array.isArray(quote.otherCharges)) {
+            var migratedCharges = getEffectiveOtherCharges(quote);
+            quote.otherCharges = migratedCharges.length ? migratedCharges : (quote === saved.draft ? [blankOtherCharge()] : []);
+          } else {
+            quote.otherCharges = quote.otherCharges.map(function (ch) {
+              return {
+                label: String(ch && ch.label != null ? ch.label : ''),
+                amount: ch && ch.amount != null ? ch.amount : '',
+                gstRate: ch && ch.gstRate != null ? ch.gstRate : ''
+              };
+            });
+            if (quote === saved.draft && !quote.otherCharges.length) quote.otherCharges = [blankOtherCharge()];
+          }
         });
         if (!Array.isArray(saved.catalog) || !saved.catalogInitialized) {
           saved.catalog = collectCatalog(saved.quotes.concat(saved.drafts), saved.draft, Array.isArray(saved.catalog) ? saved.catalog : []);
@@ -2867,7 +2930,28 @@
           ? productTax
           : (quote.taxMode === 'percent' ? discountedSubtotal * number(quote.taxRate) / 100 : number(quote.tax));
         var freight = number(quote.freight);
-        var other = number(quote.other);
+        var rawOtherCharges = getEffectiveOtherCharges(quote);
+        var otherItems = [];
+        var other = 0;
+        var otherGst = 0;
+        rawOtherCharges.forEach(function (ch) {
+          var amt = number(ch.amount);
+          var gstR = (ch.gstRate !== '' && ch.gstRate != null) ? number(ch.gstRate) : 0;
+          var gstAmt = amt > 0 && gstR > 0 ? Math.round((amt * gstR / 100) * 100) / 100 : 0;
+          var lbl = String(ch.label || '').trim();
+          if (amt > 0 || lbl) {
+            otherItems.push({
+              label: lbl || 'Other charges',
+              amount: amt,
+              gstRate: gstR,
+              gstAmount: gstAmt,
+              total: amt + gstAmt
+            });
+          }
+          other += amt;
+          otherGst += gstAmt;
+        });
+        var otherTotal = other + otherGst;
         return {
           grossTotal: grossTotal,
           totalItemDiscount: totalItemDiscount,
@@ -2879,7 +2963,10 @@
           freight: freight,
           tax: tax,
           other: other,
-          grand: discountedSubtotal + freight + tax + other
+          otherGst: otherGst,
+          otherTotal: otherTotal,
+          otherItems: otherItems,
+          grand: discountedSubtotal + freight + tax + otherTotal
         };
       }
 
@@ -2902,7 +2989,10 @@
             return String(item[key] == null ? '' : item[key]).trim() !== '';
           });
         });
-        return customerHasContent || itemHasContent || number(quote.discount) > 0 || number(quote.freight) > 0 || number(quote.tax) > 0 || number(quote.other) > 0 ||
+        var hasOtherChargesContent = (quote.otherCharges || []).some(function (ch) {
+          return ch && (String(ch.label || '').trim() !== '' || number(ch.amount) > 0 || (ch.gstRate !== '' && ch.gstRate != null && number(ch.gstRate) > 0));
+        });
+        return customerHasContent || itemHasContent || number(quote.discount) > 0 || number(quote.freight) > 0 || number(quote.tax) > 0 || number(quote.other) > 0 || hasOtherChargesContent ||
           Boolean(quote.note || quote.validUntil) || quote.includeTerms === false || (quote.terms && quote.terms !== (state.profile.defaultTerms || defaultTerms));
       }
 
@@ -3123,8 +3213,27 @@
                         ? '<div class="input-prefix" style="margin-top:7px"><span>%</span><input type="number" min="0" step="any" data-bind="taxRate" value="' + escapeHtml(quote.taxRate) + '"></div><p class="helper">GST is calculated on the item subtotal; freight is excluded.</p>'
                         : '<div class="input-prefix" style="margin-top:7px"><span>' + currencyOptions[quote.currency] + '</span><input type="number" min="0" step="any" data-bind="tax" value="' + escapeHtml(quote.tax) + '"></div><p class="helper">Enter a single tax amount for the quotation.</p>') + '</div>' +
                   '<div class="charges-divider"></div>' +
-                  '<div class="field"><label>Other charge name</label><input data-bind="otherLabel" value="' + escapeHtml(quote.otherLabel) + '" placeholder="Installation, packing…"></div>' +
-                  '<div class="field"><label>Other charge amount</label><div class="input-prefix"><span>' + currencyOptions[quote.currency] + '</span><input type="number" min="0" step="any" data-bind="other" value="' + escapeHtml(quote.other) + '"></div></div>' +
+                  (function () {
+                    var editorCharges = getEffectiveOtherCharges(quote);
+                    if (!editorCharges.length) editorCharges = [blankOtherCharge()];
+                    var currSym = currencyOptions[quote.currency] || '&#8377;';
+                    var rowsHtml = editorCharges.map(function (ch, idx) {
+                      var amt = number(ch.amount);
+                      var gstR = (ch.gstRate !== '' && ch.gstRate != null) ? number(ch.gstRate) : 0;
+                      var rowTot = amt + (amt > 0 && gstR > 0 ? Math.round((amt * gstR / 100) * 100) / 100 : 0);
+                      return '<div class="other-charge-row" data-other-charge-row="true" data-index="' + idx + '">' +
+                        '<input type="text" aria-label="Other charge name" data-other-field="label" data-index="' + idx + '" value="' + escapeHtml(ch.label) + '" placeholder="Custom charge name (e.g. Installation, Packing)">' +
+                        '<div class="input-prefix"><span>' + currSym + '</span><input type="number" min="0" step="any" aria-label="Other charge amount" data-other-field="amount" data-index="' + idx + '" value="' + escapeHtml(ch.amount == null ? '' : ch.amount) + '" placeholder="0"></div>' +
+                        '<div class="input-prefix other-gst-prefix"><span>GST %</span><input type="number" min="0" max="100" step="any" aria-label="Other charge GST percentage" data-other-field="gstRate" data-index="' + idx + '" value="' + escapeHtml(ch.gstRate == null ? '' : ch.gstRate) + '" placeholder="0"></div>' +
+                        '<span class="other-charge-total-tag" id="other-charge-total-' + idx + '">' + (rowTot > 0 ? money(rowTot, quote.currency) : '—') + '</span>' +
+                        '<button type="button" class="icon-button" data-action="remove-other-charge" data-index="' + idx + '" title="Remove charge" aria-label="Remove charge">&times;</button>' +
+                      '</div>';
+                    }).join('');
+                    return '<div class="other-charges-block">' +
+                      '<div class="other-charges-header"><label>Other charges (add custom charge names, amounts &amp; separate GST %)</label><button type="button" class="button soft small" data-action="add-other-charge">＋ Add other charge</button></div>' +
+                      '<div class="other-charges-list">' + rowsHtml + '</div>' +
+                    '</div>';
+                  })() +
                   '<div class="field full"><div class="business-row"><div class="business-name">Current total</div><div class="business-name" style="color:var(--blue)" id="editor-total">' + money(charge.grand, quote.currency) + '</div></div></div>' +
                 '</div></div>' +
               '<div class="card form-card"><div class="card-title-row"><div class="section-label"><span class="step-number">6</span><div><h2 class="card-title">Terms and notes</h2><p class="card-caption">One line per term. Edit these to suit your business.</p></div></div></div>' +
@@ -3196,7 +3305,14 @@
         }
         if (sum.tax) extraRows += '<tr class="quote-summary-row"><td colspan="' + summaryColspan + '">' + (productGst || quote.taxMode === 'product' ? 'Product-wise GST' : quote.taxMode === 'percent' ? 'GST (' + number(quote.taxRate) + '%)' : 'Tax') + '</td><td class="align-right">' + money(sum.tax, quote.currency) + '</td></tr>';
         if (sum.freight) extraRows += '<tr class="quote-summary-row"><td colspan="' + summaryColspan + '">Freight</td><td class="align-right">' + money(sum.freight, quote.currency) + '</td></tr>';
-        if (sum.other) extraRows += '<tr class="quote-summary-row"><td colspan="' + summaryColspan + '">' + escapeHtml(quote.otherLabel || 'Other charges') + '</td><td class="align-right">' + money(sum.other, quote.currency) + '</td></tr>';
+        (sum.otherItems || []).forEach(function (ch) {
+          if (ch.amount > 0) {
+            extraRows += '<tr class="quote-summary-row"><td colspan="' + summaryColspan + '">' + escapeHtml(ch.label || 'Other charges') + '</td><td class="align-right">' + money(ch.amount, quote.currency) + '</td></tr>';
+            if (ch.gstAmount > 0) {
+              extraRows += '<tr class="quote-summary-row"><td colspan="' + summaryColspan + '">' + escapeHtml(ch.label || 'Other charges') + ' — GST (' + number(ch.gstRate) + '%)</td><td class="align-right">' + money(ch.gstAmount, quote.currency) + '</td></tr>';
+            }
+          }
+        });
         var pages = [];
         for (var pageIndex = 0; pageIndex < pageCount; pageIndex += 1) {
           var pageItems = itemPages[pageIndex];
@@ -3207,11 +3323,8 @@
             var gstLabel = item.gstRate !== '' && item.gstRate != null ? number(item.gstRate) + '%' : '—';
             var discCellHtml = '<span style="color:#94a3b8">—</span>';
             if (c.discVal > 0) {
-              if (c.discType === 'percent') {
-                discCellHtml = '<strong>' + number(c.discVal) + '%</strong>' + (c.discAmount > 0 ? '<div style="font-size:10px;color:#b45309;white-space:nowrap">-' + money(c.discAmount, quote.currency) + '</div>' : '');
-              } else {
-                discCellHtml = '<strong>-' + money(c.discAmount, quote.currency) + '</strong>';
-              }
+              var discPctVal = c.discType === 'percent' ? number(c.discVal) : (c.base > 0 ? Math.round((c.discAmount / c.base) * 10000) / 100 : 0);
+              discCellHtml = '<strong>' + number(discPctVal) + '%</strong>';
             }
             var visColsMap = typeof getVisibleColumns === 'function' ? getVisibleColumns(quote) : {};
             var isMrpVisible = Boolean(visColsMap && visColsMap.mrp);
@@ -3300,6 +3413,15 @@
             var rowTotal = document.getElementById('row-total-' + index);
             var c = itemCalculations(item, quote);
             if (rowTotal) rowTotal.textContent = item.code || item.name ? money(c.taxable, quote.currency) : '—';
+          });
+          (quote.otherCharges || []).forEach(function (ch, idx) {
+            var ocEl = document.getElementById('other-charge-total-' + idx);
+            if (ocEl) {
+              var amt = number(ch.amount);
+              var gstR = (ch.gstRate !== '' && ch.gstRate != null) ? number(ch.gstRate) : 0;
+              var rowTot = amt + (amt > 0 && gstR > 0 ? Math.round((amt * gstR / 100) * 100) / 100 : 0);
+              ocEl.textContent = rowTot > 0 ? money(rowTot, quote.currency) : '—';
+            }
           });
         }
       }
@@ -3435,10 +3557,14 @@
         fallbackText(context, value, x, y + Math.max(0, (height - ((options && options.size) || 8) * 1.25) / 2 - 5), width, options || {});
       }
 
-      function fallbackImage(context, image, x, y, width, height) {
+      function fallbackImage(context, image, x, y, width, height, stretchFill) {
         context.strokeStyle = '#d3d9e2';
         context.strokeRect(x, y, width, height);
         if (!image) { fallbackText(context, 'Photo', x, y + height / 2 - 9, width, { size: 7, align: 'center', color: '#77839a' }); return; }
+        if (stretchFill) {
+          context.drawImage(image, x, y, width, height);
+          return;
+        }
         var ratio = Math.min((width - 4) / image.width, (height - 4) / image.height);
         var drawWidth = image.width * ratio;
         var drawHeight = image.height * ratio;
@@ -3494,7 +3620,8 @@
         var shownUnitRate = visMap && visMap.mrp ? unitNetRate : number(item.rate);
         var discText = '—';
         if (c.discVal > 0) {
-          discText = c.discType === 'percent' ? (number(c.discVal) + '%') : ('-' + money(c.discAmount, quote.currency));
+          var discPctVal = c.discType === 'percent' ? number(c.discVal) : (c.base > 0 ? Math.round((c.discAmount / c.base) * 10000) / 100 : 0);
+          discText = number(discPctVal) + '%';
         }
         var gstText = '—';
         if (usesProductGst(quote) || (quote && quote.taxMode === 'percent' && number(quote.taxRate) > 0) || (c.gstRate > 0)) {
@@ -3519,7 +3646,7 @@
           var width = 580 * (col.weight || 10) / totalWeight;
           if (col.key === 'photo') {
             context.strokeStyle = '#3b4654'; context.lineWidth = .7; context.strokeRect(x, y, width, rowHeight);
-            fallbackImage(context, images[item._fallbackImageIndex] || null, x + 3, y + 4, width - 6, rowHeight - 8);
+            fallbackImage(context, images[item._fallbackImageIndex] || null, x + 2, y + 2, width - 4, rowHeight - 4, true);
           } else {
             var val = cellValues[col.key] || '';
             var isBold = col.key === 'name' || col.key === 'rate' || col.key === 'total' || col.key === 'mrp';
@@ -3550,7 +3677,16 @@
         }
         rows.push(['Freight', money(sum.freight, quote.currency)]);
         rows.push(['GST / tax', money(sum.tax, quote.currency)]);
-        rows.push([quote.otherLabel || 'Other charges', money(sum.other, quote.currency)]);
+        if (sum.otherItems && sum.otherItems.length) {
+          sum.otherItems.forEach(function (ch) {
+            if (ch.amount > 0) {
+              rows.push([ch.label || 'Other charges', money(ch.amount, quote.currency)]);
+              if (ch.gstAmount > 0) rows.push([(ch.label || 'Other charges') + ' — GST (' + number(ch.gstRate) + '%)', money(ch.gstAmount, quote.currency)]);
+            }
+          });
+        } else {
+          rows.push([quote.otherLabel || 'Other charges', money(sum.other, quote.currency)]);
+        }
         rows.push(['TOTAL', money(sum.grand, quote.currency)]);
         rows.forEach(function (row, index) {
           var height = index === rows.length - 1 ? 22 : 16;
@@ -4512,7 +4648,7 @@
           currency: (sellerProfile && sellerProfile.currency) || 'INR',
           customer: { name: '', company: '', phone: '', email: '', gstin: '', address: '' },
           items: [],
-          summary: { discount: '', discountType: 'amount', freight: '', taxMode: 'product', taxRate: 18, tax: '', otherLabel: '', other: '', grandTotal: null },
+          summary: { discount: '', discountType: 'amount', freight: '', taxMode: 'product', taxRate: 18, tax: '', otherLabel: '', other: '', otherCharges: [], grandTotal: null },
           terms: [],
           note: ''
         };
@@ -4661,9 +4797,18 @@
               else if (valNum != null) { result.summary.discount = valNum; result.summary.discountType = 'amount'; }
             } else if (/freight/i.test(rawLabel) && valNum != null) {
               result.summary.freight = valNum;
-            } else if (/^(other\s*charges?|packing|installation)/i.test(rawLabel) && valNum != null) {
-              result.summary.otherLabel = rawLabel.replace(/:$/, '');
-              result.summary.other = valNum;
+            } else if (/^(.+?)\s+[—–-]\s+GST\s*\((\d+(?:\.\d+)?)\s*%\)$/i.test(rawLabel) && valNum != null) {
+              var ocGstM = rawLabel.match(/^(.+?)\s+[—–-]\s+GST\s*\((\d+(?:\.\d+)?)\s*%\)$/i);
+              var baseLbl = ocGstM[1].trim().toLowerCase();
+              var ocRate = parseFloat(ocGstM[2]);
+              var matchOc = (result.summary.otherCharges || []).find(function (oc) { return String(oc.label || '').trim().toLowerCase() === baseLbl; });
+              if (matchOc) matchOc.gstRate = ocRate;
+            } else if (/^(other\s*charges?|packing|installation|loading|unloading|forwarding|cartage|handling)/i.test(rawLabel) && valNum != null) {
+              var cleanOcLabel = rawLabel.replace(/:$/, '');
+              if (!Array.isArray(result.summary.otherCharges)) result.summary.otherCharges = [];
+              result.summary.otherCharges.push({ label: cleanOcLabel, amount: valNum, gstRate: '' });
+              result.summary.otherLabel = result.summary.otherLabel || cleanOcLabel;
+              result.summary.other = (Number(result.summary.other) || 0) + valNum;
             } else if (/(?:gst|igst)\s*\((\d+(?:\.\d+)?)\s*%\)/i.test(rawLabel)) {
               var gm = rawLabel.match(/(?:gst|igst)\s*\((\d+(?:\.\d+)?)\s*%\)/i);
               result.summary.taxMode = 'percent';
@@ -4881,6 +5026,11 @@
           tax: parsed.summary.tax != null ? parsed.summary.tax : '',
           otherLabel: parsed.summary.otherLabel || '',
           other: parsed.summary.other != null ? parsed.summary.other : '',
+          otherCharges: (parsed.summary.otherCharges && parsed.summary.otherCharges.length)
+            ? parsed.summary.otherCharges.map(function (oc) { return { label: oc.label || '', amount: oc.amount != null ? oc.amount : '', gstRate: oc.gstRate != null ? oc.gstRate : '' }; })
+            : ((parsed.summary.other != null && number(parsed.summary.other) > 0) || parsed.summary.otherLabel
+              ? [{ label: parsed.summary.otherLabel || 'Other charges', amount: parsed.summary.other != null ? parsed.summary.other : '', gstRate: '' }]
+              : [blankOtherCharge()]),
           columns: cols,
           autoHideEmptyColumns: true,
           includeTerms: true,
@@ -5071,7 +5221,14 @@
           cloudSaveCatalog();
           return;
         }
-        if (target.hasAttribute('data-item-field')) {
+        if (target.hasAttribute('data-other-field')) {
+          var ocIdx = Number(target.getAttribute('data-index'));
+          var ocField = target.getAttribute('data-other-field');
+          var ocList = ensureQuoteOtherChargesArray(state.draft);
+          if (ocList[ocIdx]) ocList[ocIdx][ocField] = target.value;
+          draftDirty = true;
+          state.draft.isSample = false;
+        } else if (target.hasAttribute('data-item-field')) {
           var index = Number(target.getAttribute('data-index'));
           var field = target.getAttribute('data-item-field');
           if (state.draft.items[index]) state.draft.items[index][field] = target.value;
@@ -5215,6 +5372,16 @@
           persist();
           return;
         }
+        if (target.hasAttribute('data-other-field')) {
+          var ocChIdx = Number(target.getAttribute('data-index'));
+          var ocChField = target.getAttribute('data-other-field');
+          var ocChList = ensureQuoteOtherChargesArray(state.draft);
+          if (ocChList[ocChIdx]) ocChList[ocChIdx][ocChField] = target.value;
+          draftDirty = true;
+          persist();
+          renderPreview();
+          return;
+        }
         if (target.hasAttribute('data-bind')) {
           var bindPath = target.getAttribute('data-bind');
           updatePath(state.draft, bindPath, target.type === 'checkbox' ? target.checked : target.value);
@@ -5225,36 +5392,17 @@
       });
 
       window.fitQuoteImageSmartImg = function (img) {
-        if (!img || !img.naturalWidth || !img.naturalHeight) return;
-        var nw = img.naturalWidth;
-        var nh = img.naturalHeight;
-        var ratio = nw / nh;
+        if (!img) return;
         var box = img.closest ? img.closest('.quote-item-image-box') : img.parentElement;
-        if (!box) return;
-        box.style.height = 'auto';
-        box.style.overflow = 'visible';
-        if (ratio < 0.72) {
-          box.style.minHeight = '76px';
-          box.style.maxHeight = '104px';
-          img.style.width = 'auto';
-          img.style.height = 'auto';
-          img.style.maxWidth = '100%';
-          img.style.maxHeight = '98px';
-        } else if (ratio > 1.45) {
-          box.style.minHeight = '48px';
-          box.style.maxHeight = '72px';
-          img.style.width = '100%';
-          img.style.height = 'auto';
-          img.style.maxWidth = '92px';
-          img.style.maxHeight = '68px';
-        } else {
-          box.style.minHeight = '62px';
-          box.style.maxHeight = '84px';
-          img.style.width = 'auto';
-          img.style.height = 'auto';
-          img.style.maxWidth = '100%';
-          img.style.maxHeight = '78px';
+        if (box) {
+          box.style.padding = '0';
+          box.style.overflow = 'hidden';
         }
+        img.style.width = '100%';
+        img.style.height = '100%';
+        img.style.maxWidth = '100%';
+        img.style.maxHeight = '100%';
+        img.style.objectFit = 'fill';
       };
 
       function updateAutoSaveHint(message) {
@@ -5753,6 +5901,27 @@
             if (compRes && compRes.compressedCount) msg += ', ' + compRes.compressedCount + ' photos optimized';
             showToast(msg + '.');
           });
+          return;
+        }
+        if (action === 'add-other-charge') {
+          var addOcList = ensureQuoteOtherChargesArray(state.draft);
+          addOcList.push(blankOtherCharge());
+          var newOcIdx = addOcList.length - 1;
+          draftDirty = true;
+          persist();
+          renderApp();
+          var newOcInput = document.querySelector('[data-other-field="label"][data-index="' + newOcIdx + '"]');
+          if (newOcInput) newOcInput.focus();
+          return;
+        }
+        if (action === 'remove-other-charge') {
+          var remOcIdx = Number(button.getAttribute('data-index'));
+          var remOcList = ensureQuoteOtherChargesArray(state.draft);
+          if (remOcList.length > 1) remOcList.splice(remOcIdx, 1);
+          else remOcList[0] = blankOtherCharge();
+          draftDirty = true;
+          persist();
+          renderApp();
           return;
         }
         if (action === 'add-item') {
