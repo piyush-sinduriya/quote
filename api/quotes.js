@@ -46,12 +46,15 @@ function normalizeRemotePayload(parsed, sha) {
     sha: sha || null,
     quotes: Array.isArray(safe.quotes) ? safe.quotes : [],
     drafts: Array.isArray(safe.drafts) ? safe.drafts : [],
+    factoryQuotes: Array.isArray(safe.factoryQuotes) ? safe.factoryQuotes : [],
     deletedNumbers: Array.isArray(safe.deletedNumbers) ? safe.deletedNumbers : [],
     deletedDraftNumbers: Array.isArray(safe.deletedDraftNumbers) ? safe.deletedDraftNumbers : [],
+    deletedFactoryNumbers: Array.isArray(safe.deletedFactoryNumbers) ? safe.deletedFactoryNumbers : [],
     catalog: Array.isArray(safe.catalog) ? safe.catalog : [],
     deletedCatalogKeys: Array.isArray(safe.deletedCatalogKeys) ? safe.deletedCatalogKeys : [],
     profile: safe.profile && typeof safe.profile === 'object' ? safe.profile : null,
     sequence: Number(safe.sequence) || 1,
+    factorySequence: Number(safe.factorySequence) || 1,
     lastUpdated: safe.lastUpdated || null
   };
 }
@@ -193,6 +196,11 @@ function getDraftKey(item) {
   return String(item.draftId || item.number || item.id || '').trim();
 }
 
+function getFactoryKey(item) {
+  if (!item || typeof item !== 'object') return '';
+  return String(item.id || item.number || '').trim();
+}
+
 function pickNewerRecord(a, b) {
   if (!a) return b;
   if (!b) return a;
@@ -243,12 +251,15 @@ async function saveRemoteWithMutation(mutatorFn, maxRetries = 3) {
     const payload = {
       quotes: nextState.quotes || [],
       drafts: nextState.drafts || [],
+      factoryQuotes: nextState.factoryQuotes || [],
       deletedNumbers: nextState.deletedNumbers || [],
       deletedDraftNumbers: nextState.deletedDraftNumbers || [],
+      deletedFactoryNumbers: nextState.deletedFactoryNumbers || [],
       catalog: nextState.catalog || [],
       deletedCatalogKeys: nextState.deletedCatalogKeys || [],
       profile: nextState.profile || null,
       sequence: nextState.sequence || ((nextState.quotes || []).length + 1),
+      factorySequence: nextState.factorySequence || ((nextState.factoryQuotes || []).length + 1),
       lastUpdated: nextState.lastUpdated
     };
 
@@ -289,12 +300,15 @@ function buildApiResponse(state) {
     ok: true,
     quotes: state.quotes || [],
     drafts: state.drafts || [],
+    factoryQuotes: state.factoryQuotes || [],
     deletedNumbers: state.deletedNumbers || [],
     deletedDraftNumbers: state.deletedDraftNumbers || [],
+    deletedFactoryNumbers: state.deletedFactoryNumbers || [],
     catalog: state.catalog || [],
     deletedCatalogKeys: state.deletedCatalogKeys || [],
     profile: state.profile || null,
     sequence: state.sequence || 1,
+    factorySequence: state.factorySequence || 1,
     lastUpdated: state.lastUpdated || null
   };
 }
@@ -326,23 +340,29 @@ module.exports = async function handler(req, res) {
       const result = await saveRemoteWithMutation((remote) => {
         let quotes = remote.quotes.slice();
         let drafts = remote.drafts.slice();
+        let factoryQuotes = (remote.factoryQuotes || []).slice();
         let deletedNumbers = remote.deletedNumbers.slice();
         let deletedDraftNumbers = remote.deletedDraftNumbers.slice();
+        let deletedFactoryNumbers = (remote.deletedFactoryNumbers || []).slice();
         let deletedCatalogKeys = remote.deletedCatalogKeys.slice();
         let catalog = remote.catalog.slice();
         let profile = remote.profile;
         let sequence = remote.sequence || 1;
+        let factorySequence = remote.factorySequence || 1;
 
         if (action === 'restore-backup') {
           quotes = Array.isArray(bodyData.quotes) ? bodyData.quotes.filter(q => q && q.number) : quotes;
           drafts = Array.isArray(bodyData.drafts) ? bodyData.drafts.filter(d => getDraftKey(d)) : drafts;
+          factoryQuotes = Array.isArray(bodyData.factoryQuotes) ? bodyData.factoryQuotes.filter(fq => getFactoryKey(fq)) : factoryQuotes;
           deletedNumbers = Array.isArray(bodyData.deletedNumbers) ? bodyData.deletedNumbers : [];
           deletedDraftNumbers = Array.isArray(bodyData.deletedDraftNumbers) ? bodyData.deletedDraftNumbers : [];
+          deletedFactoryNumbers = Array.isArray(bodyData.deletedFactoryNumbers) ? bodyData.deletedFactoryNumbers : [];
           catalog = Array.isArray(bodyData.catalog) ? bodyData.catalog : catalog;
           deletedCatalogKeys = Array.isArray(bodyData.deletedCatalogKeys) ? bodyData.deletedCatalogKeys : [];
           profile = bodyData.profile || profile;
           sequence = Math.max(sequence, Number(bodyData.sequence) || 1, quotes.length + 1);
-          return { quotes, drafts, deletedNumbers, deletedDraftNumbers, catalog, deletedCatalogKeys, profile, sequence };
+          factorySequence = Math.max(factorySequence, Number(bodyData.factorySequence) || 1, factoryQuotes.length + 1);
+          return { quotes, drafts, factoryQuotes, deletedNumbers, deletedDraftNumbers, deletedFactoryNumbers, catalog, deletedCatalogKeys, profile, sequence, factorySequence };
         }
 
         if (action === 'delete' && bodyData.number) {
@@ -353,6 +373,18 @@ module.exports = async function handler(req, res) {
           const dKey = String(bodyData.draftKey || bodyData.draftId || bodyData.number).trim();
           drafts = drafts.filter(d => getDraftKey(d) !== dKey && String(d && d.number || '').trim() !== dKey);
           if (dKey && !deletedDraftNumbers.includes(dKey)) deletedDraftNumbers.push(dKey);
+        } else if (action === 'delete-factory-quote' && (bodyData.factoryKey || bodyData.id || bodyData.number)) {
+          const fKey = String(bodyData.factoryKey || bodyData.id || bodyData.number).trim();
+          factoryQuotes = factoryQuotes.filter(fq => getFactoryKey(fq) !== fKey && String(fq && fq.number || '').trim() !== fKey);
+          if (fKey && !deletedFactoryNumbers.includes(fKey)) deletedFactoryNumbers.push(fKey);
+        } else if (action === 'save-factory-quote' && bodyData.factoryQuote && getFactoryKey(bodyData.factoryQuote)) {
+          const incomingFq = bodyData.factoryQuote;
+          const fKey = getFactoryKey(incomingFq);
+          const fNum = String(incomingFq.number || '').trim();
+          deletedFactoryNumbers = deletedFactoryNumbers.filter(k => k !== fKey && k !== fNum);
+          const idx = factoryQuotes.findIndex(fq => getFactoryKey(fq) === fKey || (fNum && String(fq && fq.number || '').trim() === fNum));
+          if (idx >= 0) factoryQuotes[idx] = incomingFq;
+          else factoryQuotes.unshift(incomingFq);
         } else if (action === 'save-draft' && bodyData.draft && getDraftKey(bodyData.draft)) {
           const incomingDraft = bodyData.draft;
           const dKey = getDraftKey(incomingDraft);
@@ -399,10 +431,17 @@ module.exports = async function handler(req, res) {
               if (lk && !deletedCatalogKeys.includes(lk)) deletedCatalogKeys.push(lk);
             }
           }
+          if (Array.isArray(bodyData.deletedFactoryNumbers)) {
+            for (const n of bodyData.deletedFactoryNumbers) {
+              if (n && !deletedFactoryNumbers.includes(n)) deletedFactoryNumbers.push(n);
+            }
+          }
           const quoteTombs = new Set(deletedNumbers);
           const draftTombs = new Set(deletedDraftNumbers);
+          const factoryTombs = new Set(deletedFactoryNumbers);
           quotes = mergeQuoteCollections(quotes, bodyData.quotes || [], quoteTombs, q => String(q && q.number || '').trim());
           drafts = mergeQuoteCollections(drafts, bodyData.drafts || [], draftTombs, getDraftKey);
+          factoryQuotes = mergeQuoteCollections(factoryQuotes, bodyData.factoryQuotes || [], factoryTombs, getFactoryKey);
           profile = mergeProfiles(profile, bodyData.profile);
         } else if (bodyData.quote && bodyData.quote.number) {
           const incoming = bodyData.quote;
@@ -421,15 +460,22 @@ module.exports = async function handler(req, res) {
 
         const quoteTombSet = new Set(deletedNumbers);
         const draftTombSet = new Set(deletedDraftNumbers);
+        const factoryTombSet = new Set(deletedFactoryNumbers);
         quotes = quotes.filter(q => q && q.number && !quoteTombSet.has(q.number));
         drafts = drafts.filter(d => {
           const k = getDraftKey(d);
           const n = String(d && d.number || '').trim();
           return k && !draftTombSet.has(k) && (!n || !draftTombSet.has(n));
         });
+        factoryQuotes = factoryQuotes.filter(fq => {
+          const k = getFactoryKey(fq);
+          const n = String(fq && fq.number || '').trim();
+          return k && !factoryTombSet.has(k) && (!n || !factoryTombSet.has(n));
+        });
 
         quotes.sort((a, b) => String(b.savedAt || b.date || '').localeCompare(String(a.savedAt || a.date || '')));
         drafts.sort((a, b) => String(b.updatedAt || b.savedAt || b.date || '').localeCompare(String(a.updatedAt || a.savedAt || a.date || '')));
+        factoryQuotes.sort((a, b) => String(b.updatedAt || b.savedAt || b.date || '').localeCompare(String(a.updatedAt || a.savedAt || a.date || '')));
 
         if (Array.isArray(bodyData.catalog) && action !== 'save-catalog') {
           catalog = mergeCatalog(catalog, bodyData.catalog, deletedCatalogKeys);
@@ -438,8 +484,9 @@ module.exports = async function handler(req, res) {
           profile = mergeProfiles(profile, bodyData.profile);
         }
         sequence = Math.max(sequence, Number(bodyData.sequence) || 1, quotes.length + 1);
+        factorySequence = Math.max(factorySequence, Number(bodyData.factorySequence) || 1, factoryQuotes.length + 1);
 
-        return { quotes, drafts, deletedNumbers, deletedDraftNumbers, catalog, deletedCatalogKeys, profile, sequence };
+        return { quotes, drafts, factoryQuotes, deletedNumbers, deletedDraftNumbers, deletedFactoryNumbers, catalog, deletedCatalogKeys, profile, sequence, factorySequence };
       });
 
       if (result.ok) {
@@ -452,14 +499,17 @@ module.exports = async function handler(req, res) {
       const url = new URL(req.url, 'http://localhost');
       const number = url.searchParams.get('number');
       const draftKey = url.searchParams.get('draftKey');
-      if (!number && !draftKey) {
-        return res.status(400).json({ ok: false, error: 'Quote number or draftKey required' });
+      const factoryKey = url.searchParams.get('factoryKey');
+      if (!number && !draftKey && !factoryKey) {
+        return res.status(400).json({ ok: false, error: 'Quote number, draftKey or factoryKey required' });
       }
       const result = await saveRemoteWithMutation((remote) => {
         const deletedNumbers = remote.deletedNumbers.slice();
         const deletedDraftNumbers = remote.deletedDraftNumbers.slice();
+        const deletedFactoryNumbers = (remote.deletedFactoryNumbers || []).slice();
         let quotes = remote.quotes.slice();
         let drafts = remote.drafts.slice();
+        let factoryQuotes = (remote.factoryQuotes || []).slice();
         if (number) {
           if (!deletedNumbers.includes(number)) deletedNumbers.push(number);
           quotes = quotes.filter(q => q && q.number !== number);
@@ -468,7 +518,11 @@ module.exports = async function handler(req, res) {
           if (!deletedDraftNumbers.includes(draftKey)) deletedDraftNumbers.push(draftKey);
           drafts = drafts.filter(d => getDraftKey(d) !== draftKey && String(d && d.number || '').trim() !== draftKey);
         }
-        return Object.assign({}, remote, { quotes, drafts, deletedNumbers, deletedDraftNumbers });
+        if (factoryKey) {
+          if (!deletedFactoryNumbers.includes(factoryKey)) deletedFactoryNumbers.push(factoryKey);
+          factoryQuotes = factoryQuotes.filter(fq => getFactoryKey(fq) !== factoryKey && String(fq && fq.number || '').trim() !== factoryKey);
+        }
+        return Object.assign({}, remote, { quotes, drafts, factoryQuotes, deletedNumbers, deletedDraftNumbers, deletedFactoryNumbers });
       });
       if (result.ok) {
         return res.status(200).json(buildApiResponse(result.state));

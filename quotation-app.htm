@@ -506,7 +506,7 @@
         max-width: 100% !important;
         height: 100% !important;
         display: grid !important;
-        grid-template-columns: repeat(5, 1fr) !important;
+        grid-template-columns: repeat(6, 1fr) !important;
         gap: 1px !important;
         box-sizing: border-box !important;
       }
@@ -978,7 +978,23 @@
       .quote-terms h3 { margin-bottom: .6mm; font-size: 8pt; }
       .quote-terms ol { padding-left: 4.2mm; font-size: 7.45pt; line-height: 1.08; }
       .quote-note { margin-top: 1.4mm; padding-top: 1mm; font-size: 7.45pt; }
-      .pdf-drop-bar, .pdf-import-modal, #pdf-import-modal { display: none !important; }
+      .factory-quote-page .quote-band { background: #1e293b !important; color: #fff !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      .factory-quote-page .quote-items thead { background: #dbe7f5 !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      .factory-quote-page .quote-items th { font-size: 8.5pt; padding: 1.4mm 1mm; }
+      .factory-quote-page .quote-items td { font-size: 9.5pt; padding: 1.2mm 1mm; }
+      .factory-quote-page .quote-items td strong { font-size: 10pt; }
+      .factory-quote-page tbody tr.quote-item-row { min-height: 52mm; height: auto; }
+      .factory-quote-page.quote-page-items-1 .quote-item-row { min-height: 120mm; }
+      .factory-quote-page.quote-page-items-2 .quote-item-row { min-height: 90mm; }
+      .factory-quote-page.quote-page-items-3 .quote-item-row { min-height: 66mm; }
+      .factory-quote-page.quote-page-items-4 .quote-item-row { min-height: 52mm; }
+      .factory-quote-page.quote-page-items-1 .quote-item-image-box { height: 112mm; max-height: 118mm; }
+      .factory-quote-page.quote-page-items-2 .quote-item-image-box { height: 82mm; max-height: 88mm; }
+      .factory-quote-page.quote-page-items-3 .quote-item-image-box { height: 59mm; max-height: 63mm; }
+      .factory-quote-page.quote-page-items-4 .quote-item-image-box { height: 47mm; max-height: 51mm; }
+      .factory-quote-page .quote-item-image-box img { object-fit: contain !important; }
+      .factory-qty-pill { font-size: 12pt !important; padding: 1mm 2mm !important; }
+      .pdf-drop-bar, .pdf-import-modal, #pdf-import-modal, .factory-controls { display: none !important; }
     }
     .pdf-drop-bar {
       display: flex;
@@ -1051,6 +1067,29 @@
       .pdf-import-footer { justify-content: stretch; }
       .pdf-import-footer .button { flex: 1; justify-content: center; }
     }
+
+    /* Factory Quotation Studio & Print Sheet */
+    .factory-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 11px 14px; border-radius: 11px; border: 1px solid #cbd5e1;
+      background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%); margin-bottom: 12px;
+    }
+    .factory-banner strong { display: block; font-size: 13px; color: var(--ink); }
+    .factory-banner span { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .factory-table { min-width: 560px !important; }
+    .factory-toggle-bar { display: flex; flex-wrap: wrap; gap: 10px 18px; padding: 10px 12px; background: #f8fafd; border: 1px solid var(--line); border-radius: 9px; margin-bottom: 10px; }
+    .factory-toggle-bar label { display: inline-flex; align-items: center; gap: 7px; margin: 0; font-size: 12px; font-weight: 650; color: var(--ink); cursor: pointer; }
+    .factory-toggle-bar input { width: 16px; height: 16px; accent-color: var(--blue); cursor: pointer; }
+    .factory-quote-page .quote-band { background: #1e293b; color: #fff; font-size: 19px; letter-spacing: 1px; padding: 5px 8px; }
+    .factory-quote-page .quote-items thead { background: #dbe7f5; }
+    .factory-quote-page .quote-items th { font-size: 9.5px; padding: 6px 5px; letter-spacing: .2px; }
+    .factory-quote-page .quote-items td { font-size: 10px; padding: 6px 5px; }
+    .factory-quote-page .quote-items td strong { font-size: 11px; }
+    .factory-quote-page .quote-item-image-box { height: 168px; min-height: 120px; padding: 3px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; }
+    .factory-quote-page .quote-item-image-box img { object-fit: contain !important; }
+    .factory-qty-pill { display: inline-block; padding: 3px 10px; border-radius: 6px; background: #f1f5f9; border: 1px solid #cbd5e1; font-size: 13px; font-weight: 800; color: #0f172a; }
+    .factory-sheet-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; padding: 6px 8px; border: 1px solid #444; background: #f8fafc; font-size: 9.5px; font-weight: 700; }
+    .factory-list-grid { display: grid; gap: 10px; margin-top: 10px; }
   </style>
 </head>
 <body>
@@ -1081,6 +1120,7 @@
           <button class="nav-button active" data-view="new"><span class="nav-icon">&#65291;</span><span class="nav-text"><span class="full-label">New quotation</span><span class="mobile-label">New</span></span></button>
           <button class="nav-button" data-view="drafts"><span class="nav-icon">&#9998;</span><span class="nav-text"><span class="full-label">Drafts</span><span class="mobile-label">Drafts</span></span><span class="nav-count" id="draft-count">0</span></button>
           <button class="nav-button" data-view="saved"><span class="nav-icon">&#128190;</span><span class="nav-text"><span class="full-label">Saved quotations</span><span class="mobile-label">Saved</span></span><span class="nav-count" id="saved-count" style="display:none">0</span></button>
+          <button class="nav-button" data-view="factory"><span class="nav-icon">&#127981;</span><span class="nav-text"><span class="full-label">Factory quote</span><span class="mobile-label">Factory</span></span><span class="nav-count" id="factory-count" style="display:none">0</span></button>
           <button class="nav-button" data-view="catalog"><span class="nav-icon">&#9638;</span><span class="nav-text"><span class="full-label">Product catalog</span><span class="mobile-label">Catalog</span></span></button>
           <button class="nav-button" data-view="settings"><span class="nav-icon">&#9881;</span><span class="nav-text"><span class="full-label">Business details</span><span class="mobile-label">Settings</span></span></button>
         </div>
@@ -1146,6 +1186,19 @@
           quote.draftId = quote.number ? ('draft-' + String(quote.number).replace(/\s+/g, '-')) : ('draft-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6));
         }
         return quote;
+      }
+
+      function factoryKeyOf(fq) {
+        if (!fq || typeof fq !== 'object') return '';
+        return String(fq.id || fq.number || '').trim();
+      }
+
+      function ensureFactoryId(fq) {
+        if (!fq || typeof fq !== 'object') return fq;
+        if (!fq.id) {
+          fq.id = fq.number ? ('fq-' + String(fq.number).replace(/\s+/g, '-')) : ('fq-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6));
+        }
+        return fq;
       }
 
       function mergeCatalogLists(baseList, extraList, deletedKeys) {
@@ -1223,31 +1276,66 @@
         });
       }
 
+      function steppedDrawImageToCanvas(source, dw, dh, preferPng) {
+        var sw = source.naturalWidth || source.videoWidth || source.width || dw;
+        var sh = source.naturalHeight || source.videoHeight || source.height || dh;
+        var curCanvas = document.createElement('canvas');
+        var stepW = sw;
+        var stepH = sh;
+        var src = source;
+        if (sw > dw * 1.9 || sh > dh * 1.9) {
+          while (stepW * 0.5 >= dw * 1.15 && stepH * 0.5 >= dh * 1.15) {
+            stepW = Math.max(dw, Math.round(stepW * 0.5));
+            stepH = Math.max(dh, Math.round(stepH * 0.5));
+            var tmp = document.createElement('canvas');
+            tmp.width = stepW;
+            tmp.height = stepH;
+            var tctx = tmp.getContext('2d');
+            if (!preferPng) {
+              tctx.fillStyle = '#ffffff';
+              tctx.fillRect(0, 0, stepW, stepH);
+            }
+            tctx.imageSmoothingEnabled = true;
+            tctx.imageSmoothingQuality = 'high';
+            tctx.drawImage(src, 0, 0, stepW, stepH);
+            if (src !== source) { src.width = 0; src.height = 0; }
+            src = tmp;
+          }
+        }
+        curCanvas.width = dw;
+        curCanvas.height = dh;
+        var ctx = curCanvas.getContext('2d');
+        if (!preferPng) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, dw, dh);
+        }
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(src, 0, 0, dw, dh);
+        if (src !== source) { src.width = 0; src.height = 0; }
+        return curCanvas;
+      }
+
       function compressDataUrl(rawUrl, maxSide, quality, preferPng) {
         return new Promise(function (resolve) {
           var url = String(rawUrl || '');
           if (!url || !/^data:image\//i.test(url) || /^data:image\/svg/i.test(url)) { resolve(url); return; }
-          var limit = maxSide || 480;
-          var q = quality || 0.78;
+          var limit = maxSide || 960;
+          var q = quality || 0.91;
           var img = new Image();
           img.onload = function () {
             try {
               var w = img.naturalWidth || img.width || 1;
               var h = img.naturalHeight || img.height || 1;
+              if (Math.max(w, h) <= limit && url.length <= 360000) { resolve(url); return; }
               var scale = Math.min(1, limit / Math.max(w, h));
               var cw = Math.max(1, Math.round(w * scale));
               var ch = Math.max(1, Math.round(h * scale));
-              var canvas = document.createElement('canvas');
-              canvas.width = cw;
-              canvas.height = ch;
-              var ctx = canvas.getContext('2d');
-              if (!preferPng) {
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(0, 0, cw, ch);
-              }
-              ctx.drawImage(img, 0, 0, cw, ch);
+              var canvas = steppedDrawImageToCanvas(img, cw, ch, preferPng);
               var mime = preferPng ? 'image/png' : 'image/jpeg';
               var out = preferPng ? canvas.toDataURL(mime) : canvas.toDataURL(mime, q);
+              canvas.width = 0;
+              canvas.height = 0;
               resolve(out && out.length < url.length ? out : url);
             } catch (e) {
               resolve(url);
@@ -1260,7 +1348,7 @@
 
       function compressStateOversizedImages(targetState, maxLength) {
         if (!targetState) return Promise.resolve({ compressedCount: 0 });
-        var threshold = maxLength || 140000;
+        var threshold = maxLength || 360000;
         var targets = [];
         (targetState.catalog || []).forEach(function (item) {
           if (item && item.image && item.image.length > threshold) targets.push(item);
@@ -1275,8 +1363,18 @@
             if (item && item.image && item.image.length > threshold) targets.push(item);
           });
         });
+        (targetState.factoryQuotes || []).forEach(function (fq) {
+          (fq && fq.items || []).forEach(function (item) {
+            if (item && item.image && item.image.length > threshold) targets.push(item);
+          });
+        });
         if (targetState.draft && Array.isArray(targetState.draft.items)) {
           targetState.draft.items.forEach(function (item) {
+            if (item && item.image && item.image.length > threshold) targets.push(item);
+          });
+        }
+        if (targetState.factoryDraft && Array.isArray(targetState.factoryDraft.items)) {
+          targetState.factoryDraft.items.forEach(function (item) {
             if (item && item.image && item.image.length > threshold) targets.push(item);
           });
         }
@@ -1285,7 +1383,7 @@
         targets.forEach(function (item) {
           chain = chain.then(function () {
             var beforeLen = item.image.length;
-            return compressDataUrl(item.image, 480, 0.78, false).then(function (compressed) {
+            return compressDataUrl(item.image, 960, 0.91, false).then(function (compressed) {
               if (compressed && compressed.length < beforeLen) {
                 item.image = compressed;
                 count += 1;
@@ -1297,32 +1395,26 @@
       }
 
       function compressImageFile(file, maxSide, quality, preferPng) {
-        maxSide = maxSide || 520;
-        quality = quality || 0.78;
+        maxSide = maxSide || 1000;
+        quality = quality || 0.91;
         return new Promise(function (resolve, reject) {
           var reader = new FileReader();
           reader.onerror = function () { reject(new Error('Could not read image')); };
           reader.onload = function () {
             var rawUrl = String(reader.result || '');
-            if (file.size && file.size < 90 * 1024) { resolve(rawUrl); return; }
             var img = new Image();
             img.onload = function () {
               var w = img.naturalWidth || img.width || 320;
               var h = img.naturalHeight || img.height || 320;
-              var limit = maxSide || 520;
+              if (file.size && file.size < 280 * 1024 && Math.max(w, h) <= 1400) { resolve(rawUrl); return; }
+              var limit = maxSide || 1000;
               var scale = Math.min(1, limit / Math.max(w, h));
               var cw = Math.max(1, Math.round(w * scale));
               var ch = Math.max(1, Math.round(h * scale));
-              var canvas = document.createElement('canvas');
-              canvas.width = cw;
-              canvas.height = ch;
-              var ctx = canvas.getContext('2d');
-              if (!preferPng) {
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(0, 0, cw, ch);
-              }
-              ctx.drawImage(img, 0, 0, cw, ch);
-              var out = preferPng ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', quality || 0.82);
+              var canvas = steppedDrawImageToCanvas(img, cw, ch, preferPng);
+              var out = preferPng ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', quality || 0.91);
+              canvas.width = 0;
+              canvas.height = 0;
               resolve(out.length < rawUrl.length ? out : rawUrl);
             };
             img.onerror = function () { resolve(rawUrl); };
@@ -1353,9 +1445,11 @@
         if (!data || !data.ok) return false;
         var deletedQuotes = Array.from(new Set((state.deletedNumbers || []).concat(Array.isArray(data.deletedNumbers) ? data.deletedNumbers : [])));
         var deletedDrafts = Array.from(new Set((state.deletedDraftNumbers || []).concat(Array.isArray(data.deletedDraftNumbers) ? data.deletedDraftNumbers : [])));
+        var deletedFactory = Array.from(new Set((state.deletedFactoryNumbers || []).concat(Array.isArray(data.deletedFactoryNumbers) ? data.deletedFactoryNumbers : [])));
         var deletedCat = Array.from(new Set((state.deletedCatalogKeys || []).concat(Array.isArray(data.deletedCatalogKeys) ? data.deletedCatalogKeys : [])));
         state.deletedNumbers = deletedQuotes;
         state.deletedDraftNumbers = deletedDrafts;
+        state.deletedFactoryNumbers = deletedFactory;
         state.deletedCatalogKeys = deletedCat;
 
         var remoteQuotes = (Array.isArray(data.quotes) ? data.quotes : []).filter(function (q) {
@@ -1365,6 +1459,11 @@
           var k = draftKeyOf(d);
           var n = String((d && d.number) || '').trim();
           return k && deletedDrafts.indexOf(k) === -1 && (!n || deletedDrafts.indexOf(n) === -1);
+        });
+        var remoteFactoryQuotes = (Array.isArray(data.factoryQuotes) ? data.factoryQuotes : []).filter(function (fq) {
+          var k = factoryKeyOf(fq);
+          var n = String((fq && fq.number) || '').trim();
+          return k && deletedFactory.indexOf(k) === -1 && (!n || deletedFactory.indexOf(n) === -1);
         });
 
         var hasUnsyncedLocal = false;
@@ -1410,11 +1509,43 @@
           return String(b.updatedAt || b.savedAt || b.date || '').localeCompare(String(a.updatedAt || a.savedAt || a.date || ''));
         });
 
+        // Merge factory quotes by id or number keeping newer updatedAt/savedAt
+        var fqMap = new Map();
+        remoteFactoryQuotes.forEach(function (rfq) {
+          ensureFactoryId(rfq);
+          fqMap.set(factoryKeyOf(rfq), rfq);
+        });
+        (state.factoryQuotes || []).forEach(function (lfq) {
+          if (!lfq) return;
+          ensureFactoryId(lfq);
+          var fk = factoryKeyOf(lfq);
+          var fn = String(lfq.number || '').trim();
+          if (!fk || deletedFactory.indexOf(fk) !== -1 || (fn && deletedFactory.indexOf(fn) !== -1)) return;
+          var rfq = fqMap.get(fk);
+          var lft = String(lfq.updatedAt || lfq.savedAt || '');
+          var rft = String((rfq && (rfq.updatedAt || rfq.savedAt)) || '');
+          if (!rfq || lft > rft) {
+            fqMap.set(fk, lfq);
+            hasUnsyncedLocal = true;
+          }
+        });
+        state.factoryQuotes = Array.from(fqMap.values()).sort(function (a, b) {
+          return String(b.updatedAt || b.savedAt || b.date || '').localeCompare(String(a.updatedAt || a.savedAt || a.date || ''));
+        });
+
         if (state.draft && state.draft.status === 'Saved' && deletedQuotes.indexOf(state.draft.number) !== -1) {
           state.draft = blankQuote(state.sequence, state.profile.defaultTerms);
           state.draft.currency = state.profile.currency || 'INR';
           state.sequence += 1;
           draftDirty = false;
+        }
+        if (state.factoryDraft && state.factoryDraft.status === 'Saved') {
+          var activeFk = factoryKeyOf(state.factoryDraft);
+          var activeFn = String(state.factoryDraft.number || '').trim();
+          if ((activeFk && deletedFactory.indexOf(activeFk) !== -1) || (activeFn && deletedFactory.indexOf(activeFn) !== -1)) {
+            state.factoryDraft = blankFactoryQuote(state.factorySequence || 1);
+            state.factorySequence = (Number(state.factorySequence) || 1) + 1;
+          }
         }
 
         // Union merge catalog so neither browser's products are dropped
@@ -1440,6 +1571,9 @@
         if (data.sequence && data.sequence > state.sequence) {
           state.sequence = data.sequence;
         }
+        if (data.factorySequence && data.factorySequence > (state.factorySequence || 1)) {
+          state.factorySequence = data.factorySequence;
+        }
 
         repairCatalogAndQuoteNames(state, { seedMissing: true });
         normalizeSavedState(state);
@@ -1447,12 +1581,12 @@
         updateDraftCount();
         var activeEl = document.activeElement;
         var isTyping = activeEl && /^(INPUT|TEXTAREA|SELECT)$/.test(activeEl.tagName || '');
-        if (!isTyping && (view === 'saved' || view === 'drafts' || view === 'catalog' || view === 'settings')) renderApp();
+        if (!isTyping && (view === 'saved' || view === 'drafts' || view === 'factory' || view === 'catalog' || view === 'settings')) renderApp();
         if (pushLocalDiffs && hasUnsyncedLocal) {
           cloudPushBackup(true);
         }
         setTimeout(function () {
-          compressStateOversizedImages(state, 95000).then(function (compRes) {
+          compressStateOversizedImages(state, 360000).then(function (compRes) {
             if (compRes && compRes.compressedCount > 0) persist();
           });
         }, 250);
@@ -1481,8 +1615,17 @@
           });
       }
 
+      function shouldSendInlineCatalog() {
+        try {
+          return JSON.stringify(state.catalog || []).length <= 1400000;
+        } catch (e) {
+          return false;
+        }
+      }
+
       function cloudPushBackup(quiet, callback) {
         setCloudStatus('syncing');
+        var inlineCatalog = shouldSendInlineCatalog();
         fetch(cloudApiUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1490,12 +1633,15 @@
             action: 'sync-backup',
             quotes: (state.quotes || []).filter(function (q) { return q && q.status !== 'Draft'; }),
             drafts: state.drafts || [],
+            factoryQuotes: state.factoryQuotes || [],
             deletedNumbers: state.deletedNumbers || [],
             deletedDraftNumbers: state.deletedDraftNumbers || [],
-            catalog: state.catalog || [],
+            deletedFactoryNumbers: state.deletedFactoryNumbers || [],
+            catalog: inlineCatalog ? (state.catalog || []) : undefined,
             deletedCatalogKeys: state.deletedCatalogKeys || [],
             profile: state.profile,
-            sequence: state.sequence
+            sequence: state.sequence,
+            factorySequence: state.factorySequence || 1
           })
         })
         .then(function (res) { return res.json(); })
@@ -1503,11 +1649,15 @@
           if (data && data.ok) {
             setCloudStatus('online');
             applyServerState(data, false);
-            if (!quiet) showToast('✓ All quotations, drafts & catalog backed up to server.');
+            var afterCat = inlineCatalog ? Promise.resolve(data) : cloudSaveCatalogChunked(state.catalog || [], state.deletedCatalogKeys || [], false);
+            return afterCat.then(function () {
+              if (!quiet) showToast('✓ All quotations, factory sheets, drafts & catalog backed up to server.');
+              if (typeof callback === 'function') callback(true);
+            });
           } else {
             setCloudStatus('offline');
+            if (typeof callback === 'function') callback(false);
           }
-          if (typeof callback === 'function') callback(Boolean(data && data.ok));
         })
         .catch(function (err) {
           console.warn('Cloud full sync error:', err);
@@ -1518,13 +1668,14 @@
 
       function cloudSaveQuote(quote, removeDraftKey) {
         setCloudStatus('syncing');
+        var inlineCatalog = shouldSendInlineCatalog();
         fetch(cloudApiUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             quote: quote,
             removeDraftKey: removeDraftKey || '',
-            catalog: state.catalog,
+            catalog: inlineCatalog ? state.catalog : undefined,
             profile: state.profile,
             sequence: state.sequence
           })
@@ -1535,6 +1686,7 @@
             setCloudStatus('online');
             showToast('✓ Quotation ' + quote.number + ' saved on server.');
             applyServerState(data, false);
+            if (!inlineCatalog) cloudSaveCatalogChunked(state.catalog || [], state.deletedCatalogKeys || [], true);
           } else {
             setCloudStatus('offline');
             showToast('Saved locally; server sync pending.');
@@ -1553,13 +1705,14 @@
         ensureDraftId(payload);
         payload.status = 'Draft';
         payload.updatedAt = payload.savedAt || new Date().toISOString();
+        var inlineCatalog = shouldSendInlineCatalog();
         fetch(cloudApiUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             action: 'save-draft',
             draft: payload,
-            catalog: state.catalog,
+            catalog: inlineCatalog ? state.catalog : undefined,
             profile: state.profile,
             sequence: state.sequence
           })
@@ -1569,6 +1722,7 @@
           if (data && data.ok) {
             setCloudStatus('online');
             applyServerState(data, false);
+            if (!inlineCatalog) cloudSaveCatalogChunked(state.catalog || [], state.deletedCatalogKeys || [], true);
             if (!quiet) showToast('✓ Draft saved & backed up to server.');
           } else {
             setCloudStatus('offline');
@@ -1577,6 +1731,57 @@
         .catch(function (err) {
           console.warn('Cloud draft save error:', err);
           setCloudStatus('offline');
+        });
+      }
+
+      function cloudSaveFactoryQuote(factoryQuote, quiet) {
+        setCloudStatus('syncing');
+        var payload = JSON.parse(JSON.stringify(factoryQuote));
+        ensureFactoryId(payload);
+        payload.updatedAt = payload.savedAt || payload.updatedAt || new Date().toISOString();
+        payload.savedAt = payload.savedAt || payload.updatedAt;
+        fetch(cloudApiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'save-factory-quote',
+            factoryQuote: payload,
+            factorySequence: state.factorySequence || 1
+          })
+        })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          if (data && data.ok) {
+            setCloudStatus('online');
+            applyServerState(data, false);
+            if (!quiet) showToast('✓ Factory Quotation ' + payload.number + ' saved on server.');
+          } else {
+            setCloudStatus('offline');
+          }
+        })
+        .catch(function (err) {
+          console.warn('Cloud factory quote save error:', err);
+          setCloudStatus('offline');
+        });
+      }
+
+      function cloudDeleteFactoryQuote(factoryKey, callback) {
+        setCloudStatus('syncing');
+        fetch(cloudApiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'delete-factory-quote', factoryKey: factoryKey })
+        })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          setCloudStatus('online');
+          if (data && data.ok) applyServerState(data, false);
+          if (typeof callback === 'function') callback(Boolean(data && data.ok));
+        })
+        .catch(function (err) {
+          console.warn('Cloud delete factory quote error:', err);
+          setCloudStatus('offline');
+          if (typeof callback === 'function') callback(false);
         });
       }
 
@@ -1655,12 +1860,15 @@
           action: 'restore-backup',
           quotes: importedState.quotes || [],
           drafts: importedState.drafts || [],
+          factoryQuotes: importedState.factoryQuotes || [],
           deletedNumbers: importedState.deletedNumbers || [],
           deletedDraftNumbers: importedState.deletedDraftNumbers || [],
+          deletedFactoryNumbers: importedState.deletedFactoryNumbers || [],
           catalog: [],
           deletedCatalogKeys: importedState.deletedCatalogKeys || [],
           profile: importedState.profile,
-          sequence: importedState.sequence || 1
+          sequence: importedState.sequence || 1,
+          factorySequence: importedState.factorySequence || 1
         }).then(function () {
           return cloudSaveCatalogChunked(importedState.catalog || [], importedState.deletedCatalogKeys || [], true);
         }).then(function (data) {
@@ -1723,11 +1931,11 @@
       function cloudRestoreBackup(importedState, callback) {
         setCloudStatus('syncing');
         repairCatalogAndQuoteNames(importedState, { seedMissing: true });
-        compressStateOversizedImages(importedState, 140000).then(function (compRes) {
+        compressStateOversizedImages(importedState, 360000).then(function (compRes) {
           if (typeof state === 'object' && state && state.catalog && importedState === state) {
             persist();
           } else if (typeof state === 'object' && state && compRes && compRes.compressedCount > 0) {
-            compressStateOversizedImages(state, 140000).then(function () {
+            compressStateOversizedImages(state, 360000).then(function () {
               repairCatalogAndQuoteNames(state, { seedMissing: true });
               persist();
               if (typeof renderApp === 'function') renderApp();
@@ -1744,12 +1952,15 @@
               action: 'restore-backup',
               quotes: importedState.quotes || [],
               drafts: importedState.drafts || [],
+              factoryQuotes: importedState.factoryQuotes || [],
               deletedNumbers: importedState.deletedNumbers || [],
               deletedDraftNumbers: importedState.deletedDraftNumbers || [],
+              deletedFactoryNumbers: importedState.deletedFactoryNumbers || [],
               catalog: importedState.catalog || [],
               deletedCatalogKeys: importedState.deletedCatalogKeys || [],
               profile: importedState.profile,
-              sequence: importedState.sequence || 1
+              sequence: importedState.sequence || 1,
+              factorySequence: importedState.factorySequence || 1
             })
           }).then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
             if (data && data.ok) setCloudStatus('online', new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
@@ -2373,6 +2584,54 @@
         return quote.otherCharges;
       }
 
+      function blankFactoryItem() {
+        return { code: '', name: '', spec: '', qty: 1, image: '' };
+      }
+
+      function makeFactoryNumber(sequence) {
+        return 'FQ-' + String(sequence || 1).padStart(3, '0');
+      }
+
+      function blankFactoryQuote(sequence) {
+        var fq = {
+          number: makeFactoryNumber(sequence || 1),
+          date: todayString(),
+          customerName: '',
+          showCustomer: false,
+          showSpec: false,
+          notes: '',
+          sourceQuoteNumber: '',
+          items: [blankFactoryItem()],
+          status: 'Draft',
+          updatedAt: new Date().toISOString()
+        };
+        return ensureFactoryId(fq);
+      }
+
+      function normalizeFactoryQuote(fq, fallbackSeq) {
+        if (!fq || typeof fq !== 'object') return blankFactoryQuote(fallbackSeq || 1);
+        fq.number = String(fq.number || makeFactoryNumber(fallbackSeq || 1)).trim();
+        ensureFactoryId(fq);
+        fq.date = fq.date || todayString();
+        fq.customerName = String(fq.customerName || '');
+        fq.showCustomer = Boolean(fq.showCustomer);
+        fq.showSpec = Boolean(fq.showSpec);
+        fq.notes = String(fq.notes || '');
+        fq.sourceQuoteNumber = String(fq.sourceQuoteNumber || '');
+        fq.items = Array.isArray(fq.items) && fq.items.length
+          ? fq.items.map(function (it) {
+              return {
+                code: String((it && it.code) || ''),
+                name: String((it && it.name) || ''),
+                spec: String((it && it.spec) || ''),
+                qty: (it && it.qty !== '' && it.qty != null) ? it.qty : 1,
+                image: String((it && it.image) || '')
+              };
+            })
+          : [blankFactoryItem()];
+        return fq;
+      }
+
       function blankQuote(sequence, terms) {
         return {
           number: makeNumber(sequence),
@@ -2508,11 +2767,12 @@
         } else {
           var optsHtml = visibleMatches.map(function (entry, index) {
             var pItem = entry.item;
+            var pickerTargetMode = input.hasAttribute('data-factory-catalog-search') ? 'factory' : 'quote';
             var photo = pItem.image ? '<img loading="lazy" decoding="async" src="' + escapeHtml(pItem.image) + '" alt="">' : '<span class="product-option-photo">▦</span>';
             var details = [pItem.code ? 'Code ' + pItem.code : '', pItem.spec || ''].filter(Boolean).join(' · ');
-            var price = pItem.rate !== '' && pItem.rate != null ? money(pItem.rate, state.draft.currency) : 'Price not set';
-            var gst = pItem.gstRate !== '' && pItem.gstRate != null ? 'GST ' + pItem.gstRate + '%' : 'GST not set';
-            return '<button type="button" class="product-option' + (index === 0 ? ' active' : '') + '" role="option" aria-selected="' + (index === 0 ? 'true' : 'false') + '" data-product-select data-item-index="' + input.getAttribute('data-index') + '" data-product-index="' + entry.index + '">' +
+            var price = pickerTargetMode === 'factory' ? (pItem.code ? ('Code ' + pItem.code) : 'Catalog item') : (pItem.rate !== '' && pItem.rate != null ? money(pItem.rate, state.draft.currency) : 'Price not set');
+            var gst = pickerTargetMode === 'factory' ? (pItem.image ? 'Photo ready' : 'No photo') : (pItem.gstRate !== '' && pItem.gstRate != null ? 'GST ' + pItem.gstRate + '%' : 'GST not set');
+            return '<button type="button" class="product-option' + (index === 0 ? ' active' : '') + '" role="option" aria-selected="' + (index === 0 ? 'true' : 'false') + '" data-product-select data-picker-target="' + pickerTargetMode + '" data-item-index="' + input.getAttribute('data-index') + '" data-product-index="' + entry.index + '">' +
               photo + '<span style="min-width:0"><span class="product-option-name">' + escapeHtml(pItem.name || pItem.code || 'Product') + '</span><span class="product-option-detail">' + escapeHtml(details || 'No specifications') + '</span></span><span class="product-option-price">' + escapeHtml(price) + '<span class="product-option-detail">' + escapeHtml(gst) + '</span></span></button>';
           }).join('');
           if (matches.length > maxPickerRows) {
@@ -2532,13 +2792,35 @@
         picker.style.maxHeight = maxHeight + 'px';
       }
 
-      function selectCatalogProduct(itemIndex, productIndex) {
+      function selectCatalogProduct(itemIndex, productIndex, pickerTarget) {
         var product = (state.catalog || [])[Number(productIndex)];
         if (!product) return;
+        var resolvedName = deriveLogicalProductName(product, Number(itemIndex) + 1);
+        if (pickerTarget === 'factory') {
+          if (!state.factoryDraft) state.factoryDraft = blankFactoryQuote(state.factorySequence || 1);
+          var fCurrent = (state.factoryDraft.items && state.factoryDraft.items[Number(itemIndex)]) || blankFactoryItem();
+          var fHasQty = fCurrent.qty !== '' && fCurrent.qty != null && !isNaN(Number(fCurrent.qty));
+          state.factoryDraft.items[Number(itemIndex)] = {
+            code: product.code || '',
+            name: resolvedName || product.name || '',
+            spec: product.spec || '',
+            image: product.image || '',
+            qty: fHasQty ? fCurrent.qty : 1
+          };
+          state.factoryDraft.updatedAt = new Date().toISOString();
+          closeProductPicker();
+          persist(true);
+          renderApp();
+          setTimeout(function () {
+            var qInput = document.querySelector('[data-factory-item-field="qty"][data-index="' + Number(itemIndex) + '"]');
+            if (qInput) qInput.focus();
+          }, 0);
+          showToast('Product and photo added to Factory Quotation.');
+          return;
+        }
         var current = state.draft.items[Number(itemIndex)] || blankItem();
         var hasExplicitQty = current.qty !== '' && current.qty != null && !isNaN(Number(current.qty));
         var quantity = hasExplicitQty ? current.qty : 1;
-        var resolvedName = deriveLogicalProductName(product, Number(itemIndex) + 1);
         state.draft.items[Number(itemIndex)] = Object.assign({}, current, {
           code: product.code || '',
           name: resolvedName || product.name || '',
@@ -2628,10 +2910,15 @@
           var saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
           if (saved && saved.profile && saved.quotes && saved.draft) {
             if (!Array.isArray(saved.quotes)) saved.quotes = [];
+            if (!Array.isArray(saved.factoryQuotes)) saved.factoryQuotes = [];
             if (!Array.isArray(saved.deletedNumbers)) saved.deletedNumbers = [];
             if (!Array.isArray(saved.deletedDraftNumbers)) saved.deletedDraftNumbers = [];
+            if (!Array.isArray(saved.deletedFactoryNumbers)) saved.deletedFactoryNumbers = [];
             if (!Array.isArray(saved.deletedCatalogKeys)) saved.deletedCatalogKeys = [];
             normalizeDraftCollections(saved);
+            saved.factorySequence = Number(saved.factorySequence) || (saved.factoryQuotes.length + 1) || 1;
+            saved.factoryQuotes = saved.factoryQuotes.map(function (fq, idx) { return normalizeFactoryQuote(fq, idx + 1); });
+            saved.factoryDraft = saved.factoryDraft ? normalizeFactoryQuote(saved.factoryDraft, saved.factorySequence) : blankFactoryQuote(saved.factorySequence);
             if (!Array.isArray(saved.draft.items) || !saved.draft.items.length) saved.draft.items = [blankItem()];
             if (!saved.profile.name) Object.assign(saved.profile, businessDefaults);
             if (!saved.profile.logo || saved.profile.logo.indexOf("Schooldecor-logo.png") !== -1 || (saved.profile.logo.indexOf("http") === 0 && saved.profile.logo.indexOf(".png") !== -1) || saved.profile.logo.length < 50) saved.profile.logo = defaultLogo;
@@ -2657,13 +2944,17 @@
           profile: Object.assign({}, businessDefaults),
           quotes: [],
           drafts: [],
+          factoryQuotes: [],
           deletedNumbers: [],
           deletedDraftNumbers: [],
+          deletedFactoryNumbers: [],
           deletedCatalogKeys: [],
           catalog: starterCatalog(),
           catalogInitialized: true,
           sequence: 1,
-          draft: sampleQuote()
+          factorySequence: 1,
+          draft: sampleQuote(),
+          factoryDraft: blankFactoryQuote(1)
         };
         initial.catalog = collectCatalog(initial.quotes, initial.draft, initial.catalog);
         return initial;
@@ -2712,10 +3003,15 @@
         saved.profile = Object.assign({}, businessDefaults, saved.profile);
         if (!saved.profile.logo || saved.profile.logo.indexOf("Schooldecor-logo.png") !== -1 || (saved.profile.logo.indexOf("http") === 0 && saved.profile.logo.indexOf(".png") !== -1) || saved.profile.logo.length < 50) saved.profile.logo = defaultLogo;
         if (!Array.isArray(saved.quotes)) saved.quotes = [];
+        if (!Array.isArray(saved.factoryQuotes)) saved.factoryQuotes = [];
         if (!Array.isArray(saved.deletedNumbers)) saved.deletedNumbers = [];
         if (!Array.isArray(saved.deletedDraftNumbers)) saved.deletedDraftNumbers = [];
+        if (!Array.isArray(saved.deletedFactoryNumbers)) saved.deletedFactoryNumbers = [];
         if (!Array.isArray(saved.deletedCatalogKeys)) saved.deletedCatalogKeys = [];
         normalizeDraftCollections(saved);
+        saved.factorySequence = Number(saved.factorySequence) || (saved.factoryQuotes.length + 1) || 1;
+        saved.factoryQuotes = saved.factoryQuotes.map(function (fq, idx) { return normalizeFactoryQuote(fq, idx + 1); });
+        saved.factoryDraft = saved.factoryDraft ? normalizeFactoryQuote(saved.factoryDraft, saved.factorySequence) : blankFactoryQuote(saved.factorySequence);
         if (!Array.isArray(saved.draft.items) || !saved.draft.items.length) saved.draft.items = [blankItem()];
         if (!saved.draft.customer) saved.draft.customer = { name: '', company: '', address: '', phone: '', email: '', gstin: '' };
         if (!saved.draft.taxMode) saved.draft.taxMode = 'product';
@@ -2845,6 +3141,7 @@
         previewRenderTimer = setTimeout(function () {
           previewRenderTimer = null;
           if (view === 'new') renderPreview();
+          else if (view === 'factory') renderFactoryPreview();
         }, delay == null ? 100 : delay);
       }
 
@@ -2865,7 +3162,22 @@
               _idbOnlyImages: true,
               catalog: (state.catalog || []).map(function (c) {
                 return c && c.image && c.image.length > 40000 ? Object.assign({}, c, { image: '' }) : c;
-              })
+              }),
+              factoryQuotes: (state.factoryQuotes || []).map(function (fq) {
+                if (!fq || !Array.isArray(fq.items)) return fq;
+                return Object.assign({}, fq, {
+                  items: fq.items.map(function (it) {
+                    return it && it.image && it.image.length > 40000 ? Object.assign({}, it, { image: '' }) : it;
+                  })
+                });
+              }),
+              factoryDraft: (state.factoryDraft && Array.isArray(state.factoryDraft.items))
+                ? Object.assign({}, state.factoryDraft, {
+                    items: state.factoryDraft.items.map(function (it) {
+                      return it && it.image && it.image.length > 40000 ? Object.assign({}, it, { image: '' }) : it;
+                    })
+                  })
+                : state.factoryDraft
             });
             localStorage.setItem(storageKey, JSON.stringify(liteState));
           }
@@ -2907,9 +3219,10 @@
 
       function latestStateTimestamp(saved) {
         if (!saved) return '';
-        var timestamps = [saved.clientSavedAt, saved.draft && saved.draft.savedAt];
+        var timestamps = [saved.clientSavedAt, saved.draft && saved.draft.savedAt, saved.factoryDraft && (saved.factoryDraft.updatedAt || saved.factoryDraft.savedAt)];
         (saved.drafts || []).forEach(function (quote) { timestamps.push(quote && quote.savedAt); });
         (saved.quotes || []).forEach(function (quote) { timestamps.push(quote && quote.savedAt); });
+        (saved.factoryQuotes || []).forEach(function (fq) { timestamps.push(fq && (fq.updatedAt || fq.savedAt)); });
         return timestamps.filter(Boolean).map(String).sort().pop() || '';
       }
 
@@ -3131,6 +3444,13 @@
         }
         var inlineSavedCount = document.querySelectorAll('.saved-count-inline');
         inlineSavedCount.forEach(function (el) { el.textContent = String(savedList.length); });
+        var fqList = state.factoryQuotes || [];
+        var fqBadge = document.getElementById('factory-count');
+        if (fqBadge) {
+          fqBadge.textContent = String(fqList.length);
+          fqBadge.style.display = fqList.length > 0 ? 'inline-block' : 'none';
+        }
+        document.querySelectorAll('.factory-count-inline').forEach(function (el) { el.textContent = String(fqList.length); });
       }
 
       function setView(next) {
@@ -3200,8 +3520,8 @@
       }
 
       function renderApp() {
-        var titles = { new: 'New quotation', drafts: 'Drafts', saved: 'Saved quotations', catalog: 'Product catalog', settings: 'Business details' };
-        document.getElementById('crumb').textContent = titles[view];
+        var titles = { new: 'New quotation', drafts: 'Drafts', saved: 'Saved quotations', factory: 'Factory quotation', catalog: 'Product catalog', settings: 'Business details' };
+        document.getElementById('crumb').textContent = titles[view] || 'QuoteDesk';
         document.querySelectorAll('.nav-button').forEach(function (button) {
           button.classList.toggle('active', button.getAttribute('data-view') === view);
         });
@@ -3209,6 +3529,7 @@
         if (view === 'new') page.innerHTML = renderNew();
         if (view === 'drafts') page.innerHTML = renderDrafts();
         if (view === 'saved') page.innerHTML = renderSaved();
+        if (view === 'factory') page.innerHTML = renderFactory();
         if (view === 'catalog') {
           page.innerHTML = renderCatalog();
           if (typeof ensureCatalogAutoNameButton === 'function') ensureCatalogAutoNameButton();
@@ -3217,6 +3538,9 @@
         if (view === 'new') {
           renderPreview();
           updateSaveButtonState();
+        }
+        if (view === 'factory') {
+          renderFactoryPreview();
         }
         updateDraftCount();
         updateSaveButtonState();
@@ -3249,7 +3573,7 @@
         var charge = totals(quote);
         return '<div class="page-heading">' +
           '<div><p class="eyebrow">QUOTE STUDIO</p><h1>Let’s make a quotation' + (isSaved ? ' <span class="status saved" style="font-size:13px;vertical-align:middle;margin-left:8px;background:#eaf8f1;color:#18855b;border:1px solid #c8ecd9">&#10003; Saved</span>' : (quote.status === 'Draft' ? ' <span class="status" style="font-size:13px;vertical-align:middle;margin-left:8px;background:#fff7ed;color:#c2410c;border:1px solid #fed7aa">&#128221; Draft</span>' : '')) + '</h1><p class="subtitle">Add the details once or upload any quotation PDF to auto-fill &amp; edit.</p></div>' +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="button soft" data-action="import-pdf"><span>&#128196;</span> Upload PDF</button><button class="button" data-action="print"><span>&#9113;</span> Print quotation</button></div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="button soft" data-action="import-pdf"><span>&#128196;</span> Upload PDF</button><button class="button soft" data-action="make-factory-from-draft" style="background:#eef2ff;border-color:#c7d2fe;color:#1e3a8a"><span>&#127981;</span> Factory Quote</button><button class="button" data-action="print"><span>&#9113;</span> Print quotation</button></div>' +
           '</div>' +
           '<div class="mobile-studio-tabs" id="mobile-tabs">' +
             '<button type="button" class="mobile-tab-btn' + (currentMobileTab === 'editor' ? ' active' : '') + '" data-mobile-tab="editor">📝 Edit Form</button>' +
@@ -3322,7 +3646,7 @@
                 '</div></div>' +
               '<div class="card form-card"><div class="card-title-row"><div class="section-label"><span class="step-number">6</span><div><h2 class="card-title">Terms and notes</h2><p class="card-caption">One line per term. Edit these to suit your business.</p></div></div></div>' +
                 '<div class="fields"><div class="field full"><label class="terms-toggle"><input type="checkbox" data-bind="includeTerms"' + (quote.includeTerms !== false ? ' checked' : '') + '><span>Include terms and conditions in this quotation</span></label></div><div class="field full"><label>Terms and conditions</label><textarea data-bind="terms" placeholder="Payment, delivery, validity…">' + escapeHtml(quote.terms) + '</textarea></div><div class="field full"><label>Note for customer (optional)</label><textarea data-bind="note" placeholder="A short thank-you or any extra information" style="min-height:60px">' + escapeHtml(quote.note) + '</textarea></div></div></div>' +
-              '<div class="bottom-actions"><button class="button primary" data-action="save-quote" style="background:' + (isSaved ? '#15803d' : '#18855b') + ';border-color:' + (isSaved ? '#15803d' : '#18855b') + ';font-weight:750">' + (isSaved ? '<span>&#10003;</span> Saved' : '<span>&#128190;</span> Save quotation') + '</button><button class="button" data-action="save-draft" style="background:#fff7ed;border-color:#fed7aa;color:#c2410c;font-weight:700"><span>&#128221;</span> Save to Draft</button><button class="button" data-action="save-and-print"><span>&#9113;</span> Save &amp; print</button><div class="action-group"><button class="button" data-action="print">&#9113; Print preview</button><button class="button soft mobile-only-btn" data-action="switch-to-preview">&#128196; View preview</button><button class="button" data-view="drafts">&#9998; Drafts (<span class="draft-count-inline">0</span>)</button><button class="button" data-view="saved">&#9638; View saved (<span class="saved-count-inline">0</span>)</button></div></div>' +
+              '<div class="bottom-actions"><button class="button primary" data-action="save-quote" style="background:' + (isSaved ? '#15803d' : '#18855b') + ';border-color:' + (isSaved ? '#15803d' : '#18855b') + ';font-weight:750">' + (isSaved ? '<span>&#10003;</span> Saved' : '<span>&#128190;</span> Save quotation') + '</button><button class="button" data-action="save-draft" style="background:#fff7ed;border-color:#fed7aa;color:#c2410c;font-weight:700"><span>&#128221;</span> Save to Draft</button><button class="button" data-action="save-and-print"><span>&#9113;</span> Save &amp; print</button><button class="button soft" data-action="make-factory-from-draft" style="background:#eef2ff;border-color:#c7d2fe;color:#1e3a8a;font-weight:700"><span>&#127981;</span> Factory Quote</button><div class="action-group"><button class="button" data-action="print">&#9113; Print preview</button><button class="button soft mobile-only-btn" data-action="switch-to-preview">&#128196; View preview</button><button class="button" data-view="drafts">&#9998; Drafts (<span class="draft-count-inline">0</span>)</button><button class="button" data-view="saved">&#9638; View saved (<span class="saved-count-inline">0</span>)</button></div></div>' +
             '</section>' +
             '<section class="preview-wrap" aria-label="Quotation preview"><div class="preview-heading"><div><strong>Live preview</strong> <span class="preview-mobile-hint">👉 Swipe horizontally to view full A4 sheet</span></div><div style="display:flex;align-items:center;gap:8px"><button type="button" class="button soft small" data-action="scroll-to-columns" title="Customize columns in quotation">⚙️ Columns (<span id="preview-col-count">' + activeColsCount + '</span>)</button><button type="button" class="button soft small mobile-only-btn" data-action="switch-to-editor">✏️ Edit details</button> <span>A4 paper · up to 5 products per page</span></div></div><div id="preview" class="quote-preview-pages"></div></section>' +
           '</div>' +
@@ -3576,7 +3900,7 @@
 
       function canvasPdfBlob(canvases) {
         var images = canvases.map(function (canvas) {
-          return { width: canvas.width, height: canvas.height, bytes: dataUrlBytes(canvas.toDataURL('image/jpeg', .92)) };
+          return { width: canvas.width, height: canvas.height, bytes: dataUrlBytes(canvas.toDataURL('image/jpeg', .94)) };
         });
         var pageCount = images.length;
         var objectCount = 2 + pageCount * 3;
@@ -3669,14 +3993,19 @@
         context.strokeStyle = '#d3d9e2';
         context.strokeRect(x, y, width, height);
         if (!image) { fallbackText(context, 'Photo', x, y + height / 2 - 9, width, { size: 7, align: 'center', color: '#77839a' }); return; }
+        context.save();
+        context.imageSmoothingEnabled = true;
+        context.imageSmoothingQuality = 'high';
         if (stretchFill) {
           context.drawImage(image, x, y, width, height);
+          context.restore();
           return;
         }
         var ratio = Math.min((width - 4) / image.width, (height - 4) / image.height);
         var drawWidth = image.width * ratio;
         var drawHeight = image.height * ratio;
         context.drawImage(image, x + (width - drawWidth) / 2, y + (height - drawHeight) / 2, drawWidth, drawHeight);
+        context.restore();
       }
 
       function fallbackHeader(context, quote, pageIndex, pageCount, logo) {
@@ -3821,9 +4150,11 @@
 
       function fallbackPdfCanvas(quote, items, pageIndex, pageCount, includeSummary, includeTerms, assets) {
         var canvas = document.createElement('canvas');
-        canvas.width = 1224; canvas.height = 1584;
+        canvas.width = 1836; canvas.height = 2376;
         var context = canvas.getContext('2d');
-        context.scale(2, 2);
+        context.imageSmoothingEnabled = true;
+        context.imageSmoothingQuality = 'high';
+        context.scale(3, 3);
         fallbackHeader(context, quote, pageIndex, pageCount, assets.logo);
         var y = fallbackTableHeader(context, 159, quote);
         items.forEach(function (item) { y = fallbackItemRow(context, item, item._fallbackSerial, y, assets.images, quote); });
@@ -4007,7 +4338,7 @@
           var name = (quote.customer && (quote.customer.company || quote.customer.name)) || 'Quotation in progress';
           var updated = (quote.updatedAt || quote.savedAt || '').slice(0, 10) || quote.date;
           var dId = quote.draftId || quote.number || '';
-          return '<div class="card quote-row"><div class="quote-row-main"><div class="quote-row-icon">&#128196;</div><div style="min-width:0"><div class="quote-row-title">' + escapeHtml(quote.number || 'Draft') + '<span class="status">Draft</span></div><div class="quote-row-sub">' + escapeHtml(name) + ' &bull; ' + escapeHtml((quote.items || []).length) + ' item(s) &bull; ' + escapeHtml(formattedDate(updated)) + '</div></div></div><div class="quote-row-total">' + money(sum.grand, quote.currency) + '</div><div class="quote-row-actions"><button class="button small" data-action="preview-draft" data-number="' + escapeHtml(quote.number) + '" data-draft-id="' + escapeHtml(dId) + '">Preview</button><button class="button small" data-action="print-draft" data-number="' + escapeHtml(quote.number) + '" data-draft-id="' + escapeHtml(dId) + '">Print</button><button class="button small primary" data-action="open-draft" data-number="' + escapeHtml(quote.number) + '" data-draft-id="' + escapeHtml(dId) + '">Continue / Edit</button><button class="button small danger" data-action="delete-draft" data-number="' + escapeHtml(quote.number) + '" data-draft-id="' + escapeHtml(dId) + '">Delete</button></div></div>';
+          return '<div class="card quote-row"><div class="quote-row-main"><div class="quote-row-icon">&#128196;</div><div style="min-width:0"><div class="quote-row-title">' + escapeHtml(quote.number || 'Draft') + '<span class="status">Draft</span></div><div class="quote-row-sub">' + escapeHtml(name) + ' &bull; ' + escapeHtml((quote.items || []).length) + ' item(s) &bull; ' + escapeHtml(formattedDate(updated)) + '</div></div></div><div class="quote-row-total">' + money(sum.grand, quote.currency) + '</div><div class="quote-row-actions"><button class="button small" data-action="preview-draft" data-number="' + escapeHtml(quote.number) + '" data-draft-id="' + escapeHtml(dId) + '">Preview</button><button class="button small" data-action="print-draft" data-number="' + escapeHtml(quote.number) + '" data-draft-id="' + escapeHtml(dId) + '">Print</button><button class="button small" data-action="draft-to-factory" data-number="' + escapeHtml(quote.number) + '" data-draft-id="' + escapeHtml(dId) + '" title="Create Factory Quotation with S.No., Item Name, Image & Qty only">Factory</button><button class="button small primary" data-action="open-draft" data-number="' + escapeHtml(quote.number) + '" data-draft-id="' + escapeHtml(dId) + '">Continue / Edit</button><button class="button small danger" data-action="delete-draft" data-number="' + escapeHtml(quote.number) + '" data-draft-id="' + escapeHtml(dId) + '">Delete</button></div></div>';
         }).join('');
         return '<div class="page-heading"><div><p class="eyebrow">AUTO-SAVED &amp; CLOUD BACKED UP</p><h1>Drafts</h1><p class="subtitle">All in-progress quotations and imported PDFs are backed up in browser storage and on the server.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="button soft" data-action="import-pdf"><span>&#128196;</span> Upload PDF to Draft</button><button class="button primary" data-action="new-quote"><span>＋</span> New quotation</button></div></div>' +
           '<div class="library-toolbar"><input id="draft-search" type="search" placeholder="Search drafts by quote number or customer"><button class="button primary" data-action="refresh-cloud" style="background:#18855b;border-color:#18855b"><span>&#8635;</span> Refresh from server</button><button class="button" data-action="export-data">Back up my data</button><button class="button" data-action="import-data">Restore backup</button></div>' +
@@ -4019,7 +4350,7 @@
         var cards = quotes.map(function (quote) {
           var sum = totals(quote);
           var name = (quote.customer && (quote.customer.company || quote.customer.name)) || 'Customer not added';
-          return '<div class="card quote-row"><div class="quote-row-main"><div class="quote-row-icon">&#128196;</div><div style="min-width:0"><div class="quote-row-title">' + escapeHtml(quote.number) + '<span class="status saved">Saved</span></div><div class="quote-row-sub">' + escapeHtml(name) + ' &bull; ' + escapeHtml(formattedDate(quote.date)) + '</div></div></div><div class="quote-row-total">' + money(sum.grand, quote.currency) + '</div><div class="quote-row-actions"><button class="button small" data-action="preview-quote" data-number="' + escapeHtml(quote.number) + '">Preview</button><button class="button small primary" data-action="print-quote" data-number="' + escapeHtml(quote.number) + '">Print</button><button class="button small" data-action="open-quote" data-number="' + escapeHtml(quote.number) + '">Edit</button><button class="button small" data-action="duplicate-quote" data-number="' + escapeHtml(quote.number) + '">Copy</button><button class="button small danger" data-action="delete-quote" data-number="' + escapeHtml(quote.number) + '">Delete</button></div></div>';
+          return '<div class="card quote-row"><div class="quote-row-main"><div class="quote-row-icon">&#128196;</div><div style="min-width:0"><div class="quote-row-title">' + escapeHtml(quote.number) + '<span class="status saved">Saved</span></div><div class="quote-row-sub">' + escapeHtml(name) + ' &bull; ' + escapeHtml(formattedDate(quote.date)) + '</div></div></div><div class="quote-row-total">' + money(sum.grand, quote.currency) + '</div><div class="quote-row-actions"><button class="button small" data-action="preview-quote" data-number="' + escapeHtml(quote.number) + '">Preview</button><button class="button small primary" data-action="print-quote" data-number="' + escapeHtml(quote.number) + '">Print</button><button class="button small" data-action="quote-to-factory" data-number="' + escapeHtml(quote.number) + '" title="Create Factory Quotation with S.No., Item Name, Image & Qty only">Factory</button><button class="button small" data-action="open-quote" data-number="' + escapeHtml(quote.number) + '">Edit</button><button class="button small" data-action="duplicate-quote" data-number="' + escapeHtml(quote.number) + '">Copy</button><button class="button small danger" data-action="delete-quote" data-number="' + escapeHtml(quote.number) + '">Delete</button></div></div>';
         }).join('');
         return '<div class="page-heading"><div><p class="eyebrow">YOUR WORKSPACE</p><h1>Saved quotations</h1><p class="subtitle">Preview, download, edit or copy a saved quotation.</p></div><button class="button primary" data-action="new-quote"><span>＋</span> New quotation</button></div>' +
           '<div class="library-toolbar"><input id="quote-search" type="search" placeholder="Search by quote number or customer"><button class="button primary" data-action="refresh-cloud" style="background:#18855b;border-color:#18855b"><span>&#8635;</span> Refresh from server</button><button class="button" data-action="export-data">Back up my data</button><button class="button" data-action="import-data">Restore backup</button></div>' +
@@ -4249,7 +4580,7 @@
         var modal = document.createElement('div');
         modal.className = 'quote-modal';
         modal.id = 'quote-modal';
-        modal.innerHTML = '<div class="quote-modal-panel"><div class="quote-modal-toolbar"><strong>Quotation preview · ' + escapeHtml(quote.number) + '</strong><div class="quote-modal-actions"><button class="button small primary" data-action="' + (draftOnly ? 'print-draft' : 'print-quote') + '" data-number="' + escapeHtml(quote.number) + '" data-draft-id="' + escapeHtml(quote.draftId || quote.number || '') + '">Print</button><button class="button small" data-action="close-preview">Close</button></div></div><div id="saved-preview" class="quote-preview-pages"></div></div>';
+        modal.innerHTML = '<div class="quote-modal-panel"><div class="quote-modal-toolbar"><strong>Quotation preview · ' + escapeHtml(quote.number) + '</strong><div class="quote-modal-actions"><button class="button small soft" data-action="preview-to-factory" data-number="' + escapeHtml(quote.number) + '" data-draft-only="' + (draftOnly ? '1' : '0') + '" data-draft-id="' + escapeHtml(quote.draftId || quote.number || '') + '" style="background:#eef2ff;border-color:#c7d2fe;color:#1e3a8a">&#127981; Factory Quote</button><button class="button small primary" data-action="' + (draftOnly ? 'print-draft' : 'print-quote') + '" data-number="' + escapeHtml(quote.number) + '" data-draft-id="' + escapeHtml(quote.draftId || quote.number || '') + '">Print</button><button class="button small" data-action="close-preview">Close</button></div></div><div id="saved-preview" class="quote-preview-pages"></div></div>';
         modal.addEventListener('mousedown', function (event) { if (event.target === modal) closeQuotePreview(); });
         document.body.appendChild(modal);
         renderPreview(quote, document.getElementById('saved-preview'));
@@ -4572,6 +4903,106 @@
         ];
       }
 
+      function pdfApplyMildClarity(canvas, strength) {
+        try {
+          var w = canvas.width, h = canvas.height;
+          if (!w || !h || w > 1200 || h > 1200) return;
+          var ctx = canvas.getContext('2d');
+          var imgData = ctx.getImageData(0, 0, w, h);
+          var src = imgData.data;
+          var copy = new Uint8ClampedArray(src);
+          var amt = strength || 0.22;
+          for (var y = 1; y < h - 1; y++) {
+            var row = y * w;
+            for (var x = 1; x < w - 1; x++) {
+              var i = (row + x) * 4;
+              var iUp = ((y - 1) * w + x) * 4;
+              var iDn = ((y + 1) * w + x) * 4;
+              var iLt = (row + x - 1) * 4;
+              var iRt = (row + x + 1) * 4;
+              for (var c = 0; c < 3; c++) {
+                var center = copy[i + c];
+                var blur = (copy[iUp + c] + copy[iDn + c] + copy[iLt + c] + copy[iRt + c]) * 0.25;
+                var diff = center - blur;
+                if (Math.abs(diff) > 3) {
+                  src[i + c] = Math.max(0, Math.min(255, Math.round(center + diff * amt)));
+                }
+              }
+            }
+          }
+          ctx.putImageData(imgData, 0, 0);
+        } catch (e) {}
+      }
+
+      function pdfExtractNativeXObjectDataUrl(pageObj, pickedIm, box, minRenderedSide) {
+        try {
+          if (!pickedIm || !pickedIm.isXObject || !pickedIm.isAxisAligned || !pickedIm.name || !pageObj) return '';
+          if (!box || Math.abs(box.left - pickedIm.left) > 4 || Math.abs((box.right || (box.left + box.w)) - pickedIm.right) > 4 ||
+              Math.abs(box.top - pickedIm.top) > 4 || Math.abs((box.bottom || (box.top + box.h)) - pickedIm.bottom) > 4) {
+            return '';
+          }
+          var objPool = (pageObj.objs && typeof pageObj.objs.has === 'function' && pageObj.objs.has(pickedIm.name))
+            ? pageObj.objs
+            : ((pageObj.commonObjs && typeof pageObj.commonObjs.has === 'function' && pageObj.commonObjs.has(pickedIm.name)) ? pageObj.commonObjs : null);
+          if (!objPool) return '';
+          var imgObj = objPool.get(pickedIm.name);
+          if (!imgObj) return '';
+
+          var srcCanvas = document.createElement('canvas');
+          var natW = 0, natH = 0;
+          if (imgObj.bitmap && imgObj.bitmap.width > 0 && imgObj.bitmap.height > 0) {
+            natW = imgObj.bitmap.width;
+            natH = imgObj.bitmap.height;
+            if (Math.max(natW, natH) <= Math.max(minRenderedSide, 8) * 1.05) return '';
+            srcCanvas.width = natW;
+            srcCanvas.height = natH;
+            var bctx = srcCanvas.getContext('2d');
+            bctx.fillStyle = '#ffffff';
+            bctx.fillRect(0, 0, natW, natH);
+            bctx.drawImage(imgObj.bitmap, 0, 0);
+          } else if (imgObj.data && imgObj.width > 0 && imgObj.height > 0) {
+            natW = imgObj.width;
+            natH = imgObj.height;
+            if (Math.max(natW, natH) <= Math.max(minRenderedSide, 8) * 1.05) return '';
+            var expectedRgba = natW * natH * 4;
+            var expectedRgb = natW * natH * 3;
+            var rgba = null;
+            if (imgObj.data.length === expectedRgba) {
+              rgba = new Uint8ClampedArray(imgObj.data);
+            } else if (imgObj.data.length === expectedRgb) {
+              rgba = new Uint8ClampedArray(expectedRgba);
+              for (var p = 0, q = 0; p < expectedRgb; p += 3, q += 4) {
+                rgba[q] = imgObj.data[p];
+                rgba[q + 1] = imgObj.data[p + 1];
+                rgba[q + 2] = imgObj.data[p + 2];
+                rgba[q + 3] = 255;
+              }
+            } else {
+              return '';
+            }
+            srcCanvas.width = natW;
+            srcCanvas.height = natH;
+            srcCanvas.getContext('2d').putImageData(new ImageData(rgba, natW, natH), 0, 0);
+          } else {
+            return '';
+          }
+
+          var maxSide = 960;
+          var scale = Math.min(1, maxSide / Math.max(natW, natH));
+          var dw = Math.max(1, Math.round(natW * scale));
+          var dh = Math.max(1, Math.round(natH * scale));
+          var outCanvas = steppedDrawImageToCanvas(srcCanvas, dw, dh, false);
+          srcCanvas.width = 0;
+          srcCanvas.height = 0;
+          var dataUrl = outCanvas.toDataURL('image/jpeg', 0.92);
+          outCanvas.width = 0;
+          outCanvas.height = 0;
+          return dataUrl;
+        } catch (e) {
+          return '';
+        }
+      }
+
       function pdfCropCanvasBoxToDataUrl(pageCanvas, scale, box) {
         try {
           var padX = box.w > 12 ? 1.5 : 0;
@@ -4581,18 +5012,42 @@
           var sw = Math.max(4, Math.min(pageCanvas.width - sx, Math.round((box.w - padX * 2) * scale)));
           var sh = Math.max(4, Math.min(pageCanvas.height - sy, Math.round((box.h - padY * 2) * scale)));
           if (sw < 8 || sh < 8) return '';
-          var maxSide = 320;
-          var thumbScale = Math.min(1, maxSide / Math.max(sw, sh));
-          var dw = Math.max(1, Math.round(sw * thumbScale));
-          var dh = Math.max(1, Math.round(sh * thumbScale));
-          var tc = document.createElement('canvas');
-          tc.width = dw;
-          tc.height = dh;
-          var tctx = tc.getContext('2d');
-          tctx.fillStyle = '#ffffff';
-          tctx.fillRect(0, 0, dw, dh);
-          tctx.drawImage(pageCanvas, sx, sy, sw, sh, 0, 0, dw, dh);
-          return tc.toDataURL('image/jpeg', 0.80);
+          var rawCanvas = document.createElement('canvas');
+          rawCanvas.width = sw;
+          rawCanvas.height = sh;
+          var rctx = rawCanvas.getContext('2d');
+          rctx.fillStyle = '#ffffff';
+          rctx.fillRect(0, 0, sw, sh);
+          rctx.imageSmoothingEnabled = true;
+          rctx.imageSmoothingQuality = 'high';
+          rctx.drawImage(pageCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+          var maxSide = 960;
+          var targetMax = Math.max(sw, sh);
+          var dw = sw, dh = sh;
+          var tc = rawCanvas;
+          if (targetMax > maxSide) {
+            var thumbScale = maxSide / targetMax;
+            dw = Math.max(1, Math.round(sw * thumbScale));
+            dh = Math.max(1, Math.round(sh * thumbScale));
+            tc = steppedDrawImageToCanvas(rawCanvas, dw, dh, false);
+            rawCanvas.width = 0;
+            rawCanvas.height = 0;
+          } else if (targetMax < 520) {
+            var minSharpSide = 560;
+            var upScale = Math.min(2.0, minSharpSide / targetMax);
+            if (upScale > 1.08) {
+              dw = Math.round(sw * upScale);
+              dh = Math.round(sh * upScale);
+              tc = steppedDrawImageToCanvas(rawCanvas, dw, dh, false);
+              rawCanvas.width = 0;
+              rawCanvas.height = 0;
+              pdfApplyMildClarity(tc, 0.20);
+            }
+          }
+          var outUrl = tc.toDataURL('image/jpeg', 0.92);
+          tc.width = 0;
+          tc.height = 0;
+          return outUrl;
         } catch (e) {
           return '';
         }
@@ -4637,7 +5092,8 @@
             var top = Math.min.apply(null, ys), bottom = Math.max.apply(null, ys);
             var w = right - left, h = bottom - top;
             if (w >= 16 && h >= 16 && w < vp.width * 0.85 && h < vp.height * 0.85) {
-              images.push({ name: typeof (args && args[0]) === 'string' ? args[0] : 'inline', left: left, top: top, right: right, bottom: bottom, w: w, h: h, cx: (left + right) / 2, cy: (top + bottom) / 2 });
+              var isAxisAligned = Math.abs(ctm[1]) < 0.05 && Math.abs(ctm[2]) < 0.05 && ctm[0] > 0 && ctm[3] > 0;
+              images.push({ name: typeof (args && args[0]) === 'string' ? args[0] : 'inline', isXObject: fn === OPS.paintImageXObject, isAxisAligned: isAxisAligned, left: left, top: top, right: right, bottom: bottom, w: w, h: h, cx: (left + right) / 2, cy: (top + bottom) / 2 });
             }
           } else if (fn === OPS.constructPath && args && args.length >= 2) {
             var subOps = args[0] || [];
@@ -5131,27 +5587,36 @@
               image: ''
             };
             result.items.push(itemObj);
-            if (imgBox) pageItemEntries.push({ item: itemObj, box: imgBox });
+            if (imgBox) pageItemEntries.push({ item: itemObj, box: imgBox, pickedIm: pickedIm || null });
           });
 
-          // Render this page once and crop crisp thumbnails for matched product rows
+          // Render this page once at high print DPI (and extract native embedded XObjects when exact) for crisp product photos
           if (pageItemEntries.length) {
-            var renderScale = usedOcr ? 2.0 : 1.6;
-            var pageCanvas = pg._ocrCanvas;
-            if (!pageCanvas) {
-              var rvp = pg.pageObj.getViewport({ scale: renderScale });
-              pageCanvas = document.createElement('canvas');
-              pageCanvas.width = Math.round(rvp.width);
-              pageCanvas.height = Math.round(rvp.height);
-              await pg.pageObj.render({ canvasContext: pageCanvas.getContext('2d'), viewport: rvp }).promise;
+            var minBoxDim = pageItemEntries.reduce(function (m, e) {
+              return Math.min(m, Math.max(28, Math.min(e.box.w, e.box.h)));
+            }, 140);
+            var renderScale = Math.max(3.6, Math.min(4.6, 520 / Math.max(36, minBoxDim)));
+            if (pg._ocrCanvas) {
+              pg._ocrCanvas.width = 0;
+              pg._ocrCanvas.height = 0;
+              pg._ocrCanvas = null;
             }
+            var rvp = pg.pageObj.getViewport({ scale: renderScale });
+            var pageCanvas = document.createElement('canvas');
+            pageCanvas.width = Math.round(rvp.width);
+            pageCanvas.height = Math.round(rvp.height);
+            var pCtx = pageCanvas.getContext('2d');
+            pCtx.imageSmoothingEnabled = true;
+            pCtx.imageSmoothingQuality = 'high';
+            await pg.pageObj.render({ canvasContext: pCtx, viewport: rvp }).promise;
             pageItemEntries.forEach(function (entry) {
-              var dataUrl = pdfCropCanvasBoxToDataUrl(pageCanvas, renderScale, entry.box);
+              var boxMaxPx = Math.max(entry.box.w, entry.box.h) * renderScale;
+              var nativeUrl = entry.pickedIm ? pdfExtractNativeXObjectDataUrl(pg.pageObj, entry.pickedIm, entry.box, boxMaxPx) : '';
+              var dataUrl = nativeUrl || pdfCropCanvasBoxToDataUrl(pageCanvas, renderScale, entry.box);
               if (dataUrl) entry.item.image = dataUrl;
             });
             pageCanvas.width = 0;
             pageCanvas.height = 0;
-            pg._ocrCanvas = null;
           }
         }
 
@@ -5191,6 +5656,295 @@
         });
 
         return result;
+      }
+
+      function getFactoryQuoteByKey(key) {
+        var k = String(key || '').trim();
+        if (!k) return null;
+        return (state.factoryQuotes || []).find(function (fq) {
+          return factoryKeyOf(fq) === k || String(fq.number || '').trim() === k;
+        }) || null;
+      }
+
+      function buildFactoryPdfFileName(fq) {
+        var now = new Date();
+        var todayLabel = String(now.getDate()).padStart(2, '0') + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + now.getFullYear();
+        var party = String((fq && fq.customerName) || '').trim();
+        var num = String((fq && fq.number) || 'FQ').trim();
+        var raw = party ? (todayLabel + ' - Factory - ' + num + ' - ' + party) : (todayLabel + ' - Factory Quotation - ' + num);
+        return raw.replace(/[<>:"/\\|?*\x00-\x1f]+/g, '-').replace(/\s+/g, ' ').replace(/[ .-]+$/g, '').trim() || (todayLabel + ' - Factory Quotation');
+      }
+
+      function factoryValidItems(fq) {
+        return ((fq && fq.items) || []).filter(function (item) {
+          return item && (String(item.name || '').trim() || String(item.code || '').trim() || String(item.image || '').trim());
+        });
+      }
+
+      function renderFactoryPreview(fqOverride, targetOverride) {
+        var target = targetOverride || document.getElementById('factory-preview');
+        if (!target) return;
+        var fq = fqOverride || state.factoryDraft || blankFactoryQuote(state.factorySequence || 1);
+        var profile = state.profile || businessDefaults;
+        var items = factoryValidItems(fq);
+        var totalQty = items.reduce(function (sum, it) { return sum + number(it.qty); }, 0);
+        var perPage = 4;
+        var pagesArr = [];
+        for (var p = 0; p < items.length; p += perPage) pagesArr.push(items.slice(p, p + perPage));
+        if (!pagesArr.length) pagesArr.push([]);
+
+        var showSpec = Boolean(fq.showSpec);
+        var showCustomer = Boolean(fq.showCustomer && String(fq.customerName || '').trim());
+        var colWidths = showSpec ? ['7%', '24%', '20%', '38%', '11%'] : ['8%', '34%', '46%', '12%'];
+        var colLabels = showSpec ? ['S.NO.', 'ITEM NAME', 'SPECIFICATIONS', 'IMAGE', 'QTY.'] : ['S.NO.', 'ITEM NAME', 'IMAGE', 'QTY.'];
+        var colAligns = showSpec ? ['center', 'left', 'left', 'center', 'center'] : ['center', 'left', 'center', 'center'];
+
+        var colgroupHtml = '<colgroup>' + colWidths.map(function (w) { return '<col style="width:' + w + '">'; }).join('') + '</colgroup>';
+        var theadHtml = '<thead><tr>' + colLabels.map(function (lbl, idx) {
+          return '<th class="align-' + colAligns[idx] + '">' + lbl + '</th>';
+        }).join('') + '</tr></thead>';
+
+        var logoHtml = profile.logo
+          ? '<img class="quote-logo-image" src="' + escapeHtml(profile.logo) + '" alt="Business logo" onerror="this.classList.add(&quot;failed&quot;)"><span class="quote-logo-fallback">' + escapeHtml((profile.name || 'Q').trim().slice(0, 1).toUpperCase()) + '</span>'
+          : '<span class="quote-logo-fallback" style="display:grid">' + escapeHtml((profile.name || 'Q').trim().slice(0, 1).toUpperCase()) + '</span>';
+        var dateLabel = formattedDate(fq.date || todayString()).replace(/\s+/g, '-');
+        var totalPages = pagesArr.length;
+
+        var htmlPages = pagesArr.map(function (pageItems, pageIdx) {
+          var rowsHtml = pageItems.length
+            ? pageItems.map(function (item, idx) {
+                var serial = pageIdx * perPage + idx + 1;
+                var imgHtml = item.image
+                  ? '<img src="' + escapeHtml(item.image) + '" alt="' + escapeHtml(item.name || 'Item') + '" onload="window.fitQuoteImageSmartImg && window.fitQuoteImageSmartImg(this)">'
+                  : '<span style="color:#94a3b8">No image</span>';
+                var qtyText = (item.qty === '' || item.qty == null) ? '0' : String(item.qty);
+                var cells = [
+                  '<td class="align-center"><strong>' + serial + '</strong></td>',
+                  '<td><strong>' + escapeHtml(item.name || item.code || 'Item') + '</strong></td>'
+                ];
+                if (showSpec) {
+                  cells.push('<td>' + (item.spec ? escapeHtml(item.spec) : '—') + '</td>');
+                }
+                cells.push('<td class="align-middle"><div class="quote-item-image-box">' + imgHtml + '</div></td>');
+                cells.push('<td class="align-center"><span class="factory-qty-pill">' + escapeHtml(qtyText) + '</span></td>');
+                return '<tr class="quote-item-row">' + cells.join('') + '</tr>';
+              }).join('')
+            : '<tr><td colspan="' + colLabels.length + '" class="align-center" style="padding:28px;color:#64748b">Add items on the left or convert any Quotation / PDF into a Factory Quotation.</td></tr>';
+
+          var totalRowHtml = (pageIdx === totalPages - 1 && items.length)
+            ? '<tr class="quote-grand-row"><td colspan="' + (colLabels.length - 1) + '">TOTAL ITEMS: ' + items.length + ' &nbsp;|&nbsp; TOTAL QUANTITY</td><td class="align-center"><span class="factory-qty-pill">' + totalQty + '</span></td></tr>'
+            : '';
+
+          var metaRows = '<div class="quote-meta-row"><span class="quote-meta-label">Factory Quote No:</span><strong>' + escapeHtml(fq.number || 'FQ-001') + (fq.sourceQuoteNumber ? ' &nbsp; | &nbsp; Ref Quote: ' + escapeHtml(fq.sourceQuoteNumber) : '') + (totalPages > 1 ? ' &nbsp; | &nbsp; Page ' + (pageIdx + 1) + ' of ' + totalPages : '') + '</strong></div>' +
+            '<div class="quote-meta-row"><span class="quote-meta-label">Date:</span><strong>' + escapeHtml(dateLabel) + '</strong></div>' +
+            (showCustomer ? '<div class="quote-meta-row"><span class="quote-meta-label">Party / Site:</span><strong>' + escapeHtml(fq.customerName) + '</strong></div>' : '');
+
+          var notesHtml = (pageIdx === totalPages - 1 && String(fq.notes || '').trim())
+            ? '<p class="quote-note"><strong>Factory Notes:</strong> ' + escapeHtml(fq.notes) + '</p>'
+            : '';
+
+          return '<article class="quote-page factory-quote-page quote-page-items-' + Math.max(1, pageItems.length) + '">' +
+            '<div class="quote-letterhead"><div class="quote-brand">' + logoHtml + '</div><div class="quote-seller"><h2>' + escapeHtml(profile.name || 'SCHOOL DECOR').toUpperCase() + '</h2><p>INTERNAL PRODUCTION SHEET &bull; ITEMS, IMAGES &amp; QUANTITIES ONLY</p></div></div>' +
+            '<div class="quote-band">FACTORY QUOTATION</div>' +
+            '<div class="quote-meta">' + metaRows + '</div>' +
+            '<table class="quote-items">' + colgroupHtml + theadHtml + '<tbody>' + rowsHtml + totalRowHtml + '</tbody></table>' +
+            notesHtml +
+          '</article>';
+        }).join('');
+
+        target.innerHTML = htmlPages;
+        if (!fqOverride || fqOverride === state.factoryDraft) {
+          var liveQtyEl = document.getElementById('factory-total-qty');
+          if (liveQtyEl) liveQtyEl.textContent = String(totalQty);
+          var liveCountEl = document.getElementById('factory-item-count');
+          if (liveCountEl) liveCountEl.textContent = String(items.length);
+        }
+      }
+
+      function saveFactoryQuote(quiet) {
+        if (!state.factoryDraft) state.factoryDraft = blankFactoryQuote(state.factorySequence || 1);
+        ensureFactoryId(state.factoryDraft);
+        var copy = normalizeFactoryQuote(JSON.parse(JSON.stringify(state.factoryDraft)), state.factorySequence || 1);
+        copy.status = 'Saved';
+        copy.savedAt = new Date().toISOString();
+        copy.updatedAt = copy.savedAt;
+        var fk = factoryKeyOf(copy);
+        var fn = String(copy.number || '').trim();
+        state.deletedFactoryNumbers = (state.deletedFactoryNumbers || []).filter(function (x) { return x !== fk && x !== fn; });
+        if (!Array.isArray(state.factoryQuotes)) state.factoryQuotes = [];
+        var idx = state.factoryQuotes.findIndex(function (fq) { return factoryKeyOf(fq) === fk || (fn && String(fq.number || '').trim() === fn); });
+        if (idx >= 0) state.factoryQuotes[idx] = copy;
+        else state.factoryQuotes.unshift(copy);
+        state.factoryDraft.status = 'Saved';
+        state.factoryDraft.savedAt = copy.savedAt;
+        state.factoryDraft.updatedAt = copy.updatedAt;
+        persist(true);
+        updateDraftCount();
+        cloudSaveFactoryQuote(copy, quiet);
+        if (!quiet) showToast('Saving Factory Quotation ' + copy.number + '...');
+        return copy;
+      }
+
+      function createFactoryQuoteFromSource(sourceQuote, opts) {
+        opts = opts || {};
+        var src = sourceQuote || {};
+        var rawItems = Array.isArray(src.items) ? src.items : [];
+        var cleanedItems = rawItems.filter(function (it) {
+          return it && (String(it.name || '').trim() || String(it.code || '').trim() || String(it.image || '').trim());
+        }).map(function (it, idx) {
+          var nameVal = String(it.name || '').trim();
+          if (isWeakProductName(nameVal)) nameVal = deriveLogicalProductName(it, idx + 1) || nameVal || String(it.code || '').trim() || ('Item ' + (idx + 1));
+          return {
+            code: String(it.code || ''),
+            name: nameVal,
+            spec: String(it.spec || ''),
+            qty: (it.qty !== '' && it.qty != null && !isNaN(Number(it.qty))) ? it.qty : 1,
+            image: String(it.image || '')
+          };
+        });
+        if (!cleanedItems.length) cleanedItems = [blankFactoryItem()];
+        var seq = Number(state.factorySequence) || 1;
+        state.factorySequence = seq + 1;
+        var party = (src.customer && (src.customer.company || src.customer.name)) || src.customerName || '';
+        var nextFq = normalizeFactoryQuote({
+          number: makeFactoryNumber(seq),
+          date: src.date || todayString(),
+          customerName: party,
+          showCustomer: false,
+          showSpec: false,
+          notes: '',
+          sourceQuoteNumber: String(src.sourceQuoteNumber || src.number || '').trim(),
+          items: cleanedItems,
+          status: 'Draft',
+          updatedAt: new Date().toISOString()
+        }, seq);
+        state.factoryDraft = nextFq;
+        closeQuotePreview();
+        persist(true);
+        setView('factory');
+        showToast('✓ Factory Quotation created' + (opts.label ? (' from ' + opts.label) : '') + ' — S.No., Item Name, Image & Qty only!');
+      }
+
+      function openFactoryPrintDialog(fq) {
+        var targetFq = fq || state.factoryDraft;
+        if (!targetFq) return;
+        var previous = document.getElementById('print-preview');
+        if (previous) previous.remove();
+        var printPreview = document.createElement('div');
+        printPreview.id = 'print-preview';
+        printPreview.className = 'quote-preview-pages';
+        document.body.appendChild(printPreview);
+        renderFactoryPreview(targetFq, printPreview);
+        var previousTitle = document.title;
+        var pdfTitle = buildFactoryPdfFileName(targetFq);
+        window.__activePrintTitle = pdfTitle;
+        document.title = pdfTitle;
+        var clearPrintPreview = function () {
+          var current = document.getElementById('print-preview');
+          if (current) current.remove();
+          setTimeout(function () {
+            window.__activePrintTitle = null;
+            document.title = previousTitle;
+          }, 400);
+        };
+        window.addEventListener('afterprint', clearPrintPreview, { once: true });
+        showToast('Preparing A4 Factory Quotation PDF...');
+        waitForPrintLayout(printPreview).then(function () {
+          document.title = pdfTitle;
+          window.print();
+          setTimeout(clearPrintPreview, 120000);
+        });
+      }
+
+      function showFactoryPreview(fqKey) {
+        var fq = getFactoryQuoteByKey(fqKey) || state.factoryDraft;
+        if (!fq) { showToast('Factory quotation not found.'); return; }
+        closeQuotePreview();
+        var fk = factoryKeyOf(fq);
+        var modal = document.createElement('div');
+        modal.className = 'quote-modal';
+        modal.id = 'quote-modal';
+        modal.innerHTML = '<div class="quote-modal-panel"><div class="quote-modal-toolbar"><strong>Factory Quotation preview · ' + escapeHtml(fq.number) + '</strong><div class="quote-modal-actions"><button class="button small primary" data-action="factory-print-saved" data-factory-id="' + escapeHtml(fk) + '">Print</button><button class="button small" data-action="factory-open-saved" data-factory-id="' + escapeHtml(fk) + '">Edit</button><button class="button small" data-action="close-preview">Close</button></div></div><div id="saved-preview" class="quote-preview-pages"></div></div>';
+        modal.addEventListener('mousedown', function (event) { if (event.target === modal) closeQuotePreview(); });
+        document.body.appendChild(modal);
+        renderFactoryPreview(fq, document.getElementById('saved-preview'));
+      }
+
+      function renderFactory() {
+        if (!state.factoryDraft) state.factoryDraft = blankFactoryQuote(state.factorySequence || 1);
+        var fq = state.factoryDraft;
+        ensureFactoryId(fq);
+        var valid = factoryValidItems(fq);
+        var totalQty = valid.reduce(function (sum, it) { return sum + number(it.qty); }, 0);
+        var rowsHtml = (fq.items || []).map(function (item, index) {
+          var qtyVal = (item.qty === '' || item.qty == null) ? 1 : item.qty;
+          return '<tr data-factory-item-row="true" data-index="' + index + '">' +
+            '<td class="order-cell"><div class="row-order-controls"><span class="row-drag-handle" draggable="true" data-factory-drag-handle data-index="' + index + '" title="Drag row up or down" aria-label="Drag to reorder">⋮⋮</span><div class="row-move-btns"><button type="button" class="move-btn" data-action="factory-move-up" data-index="' + index + '"' + (index === 0 ? ' disabled' : '') + '>▲</button><button type="button" class="move-btn" data-action="factory-move-down" data-index="' + index + '"' + (index >= fq.items.length - 1 ? ' disabled' : '') + '>▼</button></div></div></td>' +
+            '<td class="align-center" style="vertical-align:middle;font-weight:800;color:var(--muted)">' + (index + 1) + '</td>' +
+            '<td class="image-cell"><label class="image-select" title="Choose or replace item image">' + (item.image ? '<img src="' + escapeHtml(item.image) + '" alt="Item image">' : '<span>＋<small>Photo</small></span>') + '<input type="file" accept="image/*" data-factory-item-image data-index="' + index + '" aria-label="Choose item image"></label></td>' +
+            '<td class="name-cell"><div class="catalog-search-wrap"><input aria-label="Item name" data-factory-catalog-search="name" data-factory-item-field="name" data-index="' + index + '" value="' + escapeHtml(item.name || '') + '" placeholder="Search product catalog or type item name"></div></td>' +
+            (fq.showSpec ? '<td class="spec-cell"><input aria-label="Specifications" data-factory-item-field="spec" data-index="' + index + '" value="' + escapeHtml(item.spec || '') + '" placeholder="Optional size / details"></td>' : '') +
+            '<td class="qty-cell"><div class="row-qty-wrap"><button type="button" class="qty-step-btn" data-action="factory-qty-dec" data-index="' + index + '" title="Decrease quantity">−</button><input aria-label="Quantity" type="number" min="0" step="any" data-factory-item-field="qty" data-index="' + index + '" value="' + escapeHtml(qtyVal) + '" placeholder="1"><button type="button" class="qty-step-btn" data-action="factory-qty-inc" data-index="' + index + '" title="Increase quantity">+</button></div></td>' +
+            '<td class="remove-cell"><button type="button" class="icon-button" data-action="factory-remove-item" data-index="' + index + '" aria-label="Remove item">×</button></td>' +
+          '</tr>';
+        }).join('');
+
+        var savedList = (state.factoryQuotes || []).slice().sort(function (a, b) {
+          return String(b.updatedAt || b.savedAt || b.date || '').localeCompare(String(a.updatedAt || a.savedAt || a.date || ''));
+        });
+        var savedCards = savedList.map(function (item) {
+          var fk = factoryKeyOf(item);
+          var fItems = factoryValidItems(item);
+          var fQty = fItems.reduce(function (s, it) { return s + number(it.qty); }, 0);
+          var sub = [item.sourceQuoteNumber ? ('Ref: ' + item.sourceQuoteNumber) : '', item.customerName || '', formattedDate(item.date)].filter(Boolean).join(' • ');
+          return '<div class="card quote-row"><div class="quote-row-main"><div class="quote-row-icon" style="background:#eef2ff;color:#1e3a8a">&#127981;</div><div style="min-width:0"><div class="quote-row-title">' + escapeHtml(item.number) + '<span class="status saved">Factory</span></div><div class="quote-row-sub">' + escapeHtml(sub || formattedDate(item.date)) + ' &bull; ' + fItems.length + ' item(s) &bull; Total Qty: ' + fQty + '</div></div></div><div class="quote-row-actions"><button class="button small" data-action="factory-preview-saved" data-factory-id="' + escapeHtml(fk) + '">Preview</button><button class="button small primary" data-action="factory-print-saved" data-factory-id="' + escapeHtml(fk) + '">Print</button><button class="button small" data-action="factory-open-saved" data-factory-id="' + escapeHtml(fk) + '">Edit</button><button class="button small" data-action="factory-copy-saved" data-factory-id="' + escapeHtml(fk) + '">Copy</button><button class="button small danger" data-action="factory-delete-saved" data-factory-id="' + escapeHtml(fk) + '">Delete</button></div></div>';
+        }).join('');
+
+        return '<div class="page-heading">' +
+            '<div><p class="eyebrow">INTERNAL PRODUCTION SHEET</p><h1>Factory quotation' + (fq.status === 'Saved' ? ' <span class="status saved" style="font-size:13px;vertical-align:middle;margin-left:8px">&#10003; Saved</span>' : ' <span class="status" style="font-size:13px;vertical-align:middle;margin-left:8px;background:#eef2ff;color:#1e3a8a">In Progress</span>') + '</h1><p class="subtitle">Clean workshop sheet with S.No., Item Name, Crisp Image &amp; Qty only — no rates, discounts or GST.</p></div>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="button soft" data-action="import-pdf-factory">&#128196; Upload PDF to Factory</button><button class="button soft" data-action="factory-from-current">&#128203; From Active Quote</button><button class="button soft" data-action="factory-new">＋ New Factory Quote</button><button class="button primary" data-action="factory-save-print">&#9113; Save &amp; Print</button></div>' +
+          '</div>' +
+          '<div class="factory-banner"><div><strong>&#127981; Factory-Only Format Active</strong><span>Shows only S.NO., ITEM NAME, large clear IMAGE and QTY. Rate, Code, MRP, GST &amp; Amount stay completely hidden.</span></div><div style="font-size:12px;font-weight:750;color:#1e3a8a">Items: <span id="factory-item-count">' + valid.length + '</span> &nbsp;&bull;&nbsp; Total Qty: <span id="factory-total-qty">' + totalQty + '</span></div></div>' +
+          '<div class="mobile-studio-tabs" id="mobile-tabs">' +
+            '<button type="button" class="mobile-tab-btn' + (currentMobileTab === 'editor' ? ' active' : '') + '" data-mobile-tab="editor">📝 Edit Sheet</button>' +
+            '<button type="button" class="mobile-tab-btn' + (currentMobileTab === 'preview' ? ' active' : '') + '" data-mobile-tab="preview">📄 Live Preview</button>' +
+            '<button type="button" class="mobile-tab-btn' + (currentMobileTab === 'both' ? ' active' : '') + '" data-mobile-tab="both">◫ Both</button>' +
+          '</div>' +
+          '<div class="workbench mobile-tab-' + currentMobileTab + '">' +
+            '<section class="editor factory-controls" aria-label="Factory quotation editor">' +
+              '<div class="card form-card"><div class="card-title-row"><div class="section-label"><span class="step-number">1</span><div><h2 class="card-title">Sheet details</h2><p class="card-caption">Factory quote number, date and optional display toggles</p></div></div></div>' +
+                '<div class="fields">' +
+                  '<div class="field"><label>Factory Quote No.</label><input data-factory-bind="number" value="' + escapeHtml(fq.number || '') + '" placeholder="FQ-001"></div>' +
+                  '<div class="field"><label>Date</label><input type="date" data-factory-bind="date" value="' + escapeHtml(fq.date || todayString()) + '"></div>' +
+                  '<div class="field"><label>Party / Site (Optional reference)</label><input data-factory-bind="customerName" value="' + escapeHtml(fq.customerName || '') + '" placeholder="School / Party name"></div>' +
+                  '<div class="field"><label>Linked Commercial Quote No. (Optional)</label><input data-factory-bind="sourceQuoteNumber" value="' + escapeHtml(fq.sourceQuoteNumber || '') + '" placeholder="e.g. 62027001/A2"></div>' +
+                '</div>' +
+                '<div class="factory-toggle-bar" style="margin-top:12px">' +
+                  '<label><input type="checkbox" data-factory-bind="showCustomer"' + (fq.showCustomer ? ' checked' : '') + '> Show Party / Site Name on print</label>' +
+                  '<label><input type="checkbox" data-factory-bind="showSpec"' + (fq.showSpec ? ' checked' : '') + '> Show Specifications / Size column</label>' +
+                '</div>' +
+              '</div>' +
+              '<div class="card form-card"><div class="card-title-row"><div class="section-label"><span class="step-number">2</span><div><h2 class="card-title">Items, Photos &amp; Quantities</h2><p class="card-caption">Search catalog to auto-fill product photo, or upload crisp photos directly.</p></div></div><button class="text-button" data-view="catalog">Catalog →</button></div>' +
+                '<div class="item-table-wrap"><table class="item-table factory-table"><thead><tr><th>Order</th><th>S.No</th><th>Photo</th><th>Item Name</th>' + (fq.showSpec ? '<th>Specifications</th>' : '') + '<th>Qty</th><th></th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div>' +
+                '<div class="item-actions"><button class="button soft small" data-action="factory-add-item">＋ Add item</button><span class="item-tip">Up to 4 large crisp product photos per printed page.</span></div>' +
+              '</div>' +
+              '<div class="card form-card"><div class="card-title-row"><div class="section-label"><span class="step-number">3</span><div><h2 class="card-title">Production Notes (Optional)</h2><p class="card-caption">Workshop instructions or priority notes if needed</p></div></div></div>' +
+                '<div class="field"><textarea data-factory-bind="notes" placeholder="Optional factory notes (colour, packing, deadline)..." style="min-height:60px">' + escapeHtml(fq.notes || '') + '</textarea></div>' +
+              '</div>' +
+              '<div class="bottom-actions">' +
+                '<button class="button primary" data-action="factory-save" style="background:#18855b;border-color:#18855b;font-weight:750">&#128190; Save Factory Quote</button>' +
+                '<button class="button" data-action="factory-save-print">&#9113; Save &amp; Print PDF</button>' +
+                '<button class="button" data-action="factory-print">&#9113; Print Preview</button>' +
+                '<button class="button soft" data-action="factory-new">＋ Clear / New</button>' +
+              '</div>' +
+            '</section>' +
+            '<section class="preview-wrap" aria-label="Factory quotation preview"><div class="preview-heading"><div><strong>Live Factory Sheet Preview</strong> <span class="preview-mobile-hint">👉 Swipe horizontally on mobile</span></div><span>A4 paper &bull; 4 large crisp photos per page</span></div><div id="factory-preview" class="quote-preview-pages"></div></section>' +
+          '</div>' +
+          '<div class="card form-card factory-controls" style="margin-top:20px">' +
+            '<div class="card-title-row"><div><h2 class="card-title">Saved Factory Quotations (' + savedList.length + ')</h2><p class="card-caption">Synced locally &amp; on cloud server — edit, print or copy anytime.</p></div></div>' +
+            '<div class="library-toolbar"><input id="factory-search" type="search" placeholder="Search factory quotes by FQ number, party or ref quote"><button class="button primary" data-action="refresh-cloud" style="background:#18855b;border-color:#18855b"><span>&#8635;</span> Refresh from server</button><button class="button" data-action="export-data">Back up my data</button></div>' +
+            (savedCards ? '<div class="factory-list-grid" id="factory-list">' + savedCards + '</div>' : '<div class="empty-state" style="padding:26px"><strong>No saved factory quotations yet</strong><p>Build a sheet above or click "Factory Quote" on any commercial quotation, draft, or PDF upload, then click Save Factory Quote.</p></div>') +
+          '</div>';
       }
 
       function buildQuoteFromParsedPdf(parsed) {
@@ -5234,6 +5988,16 @@
         if (learnCatalog && items.length) {
           learnCatalogProducts(items);
           cloudSaveCatalog(null, true);
+        }
+
+        if (mode === 'factory') {
+          createFactoryQuoteFromSource({
+            sourceQuoteNumber: parsed.quoteNo || '',
+            date: parsed.date || todayString(),
+            customer: parsed.customer || {},
+            items: items
+          }, { label: 'PDF (' + (parsed.fileName || 'uploaded') + ')' });
+          return;
         }
 
         if (mode === 'append') {
@@ -5287,7 +6051,7 @@
         if (existing) existing.remove();
       }
 
-      function showPdfImportModal(parsed) {
+      function showPdfImportModal(parsed, preferFactory) {
         closePdfImportModal();
         var previewQuote = buildQuoteFromParsedPdf(parsed);
         var calcTotal = totals(previewQuote).grand;
@@ -5333,9 +6097,10 @@
           '</div>' +
           '<div class="pdf-import-footer">' +
             '<button type="button" class="button" id="pdf-btn-cancel">Cancel</button>' +
+            '<button type="button" class="button ' + (preferFactory ? 'primary' : 'soft') + '" id="pdf-btn-factory"' + (preferFactory ? '' : ' style="background:#eef2ff;border-color:#c7d2fe;color:#1e3a8a;font-weight:700"') + '>&#127981; Open as Factory Quote</button>' +
             '<button type="button" class="button soft" id="pdf-btn-draft-only" style="background:#fff7ed;border-color:#fed7aa;color:#c2410c">&#128221; Save Only to Drafts</button>' +
             '<button type="button" class="button" id="pdf-btn-append">＋ Add Items to Current Quote</button>' +
-            '<button type="button" class="button primary" id="pdf-btn-load">&#10003; Auto-Fill Editor &amp; Save Draft</button>' +
+            '<button type="button" class="button' + (preferFactory ? '' : ' primary') + '" id="pdf-btn-load">&#10003; Auto-Fill Editor &amp; Save Draft</button>' +
           '</div>' +
         '</div>';
 
@@ -5348,21 +6113,22 @@
         }
         document.getElementById('pdf-modal-close').onclick = closePdfImportModal;
         document.getElementById('pdf-btn-cancel').onclick = closePdfImportModal;
+        document.getElementById('pdf-btn-factory').onclick = function () { closePdfImportModal(); applyParsedPdfImport(parsed, 'factory', isLearn()); };
         document.getElementById('pdf-btn-load').onclick = function () { closePdfImportModal(); applyParsedPdfImport(parsed, 'replace', isLearn()); };
         document.getElementById('pdf-btn-append').onclick = function () { closePdfImportModal(); applyParsedPdfImport(parsed, 'append', isLearn()); };
         document.getElementById('pdf-btn-draft-only').onclick = function () { closePdfImportModal(); applyParsedPdfImport(parsed, 'draft-only', isLearn()); };
       }
 
-      async function handleUploadedPdfFile(file) {
+      async function handleUploadedPdfFile(file, preferFactory) {
         if (!file) return;
         if (file.type && file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name || '')) {
           showToast('Please select a PDF (.pdf) quotation file.');
           return;
         }
-        showToast('Reading PDF & extracting items and photos...');
+        showToast('Reading PDF & extracting crisp items and photos...');
         try {
           var parsed = await parseQuotationPdfFile(file, state.profile || {});
-          showPdfImportModal(parsed);
+          showPdfImportModal(parsed, Boolean(preferFactory));
         } catch (err) {
           console.error('PDF import error:', err);
           showToast('Could not read that PDF: ' + ((err && err.message) || 'Unknown error'));
@@ -5385,6 +6151,49 @@
           if (draftList) draftList.querySelectorAll('.quote-row').forEach(function (row) {
             row.style.display = row.textContent.toLowerCase().indexOf(draftSearch) >= 0 ? '' : 'none';
           });
+          return;
+        }
+        if (target.id === 'factory-search') {
+          var fqSearch = target.value.trim().toLowerCase();
+          var fqListEl = document.getElementById('factory-list');
+          if (fqListEl) fqListEl.querySelectorAll('.quote-row').forEach(function (row) {
+            row.style.display = row.textContent.toLowerCase().indexOf(fqSearch) >= 0 ? '' : 'none';
+          });
+          return;
+        }
+        if (target.hasAttribute('data-factory-item-field')) {
+          if (!state.factoryDraft) state.factoryDraft = blankFactoryQuote(state.factorySequence || 1);
+          var fIdx = Number(target.getAttribute('data-index'));
+          var fField = target.getAttribute('data-factory-item-field');
+          if (state.factoryDraft.items && state.factoryDraft.items[fIdx]) {
+            state.factoryDraft.items[fIdx][fField] = target.value;
+            state.factoryDraft.updatedAt = new Date().toISOString();
+          }
+          if (target.hasAttribute('data-factory-catalog-search')) {
+            if (pickerFilterTimer) clearTimeout(pickerFilterTimer);
+            var fSearchEl = target;
+            var fSearchVal = target.value;
+            pickerFilterTimer = setTimeout(function () {
+              pickerFilterTimer = null;
+              if (document.activeElement === fSearchEl) showProductPicker(fSearchEl, fSearchVal);
+            }, 55);
+          }
+          if (view === 'factory') schedulePreviewRender(90);
+          persistDraftSoon();
+          return;
+        }
+        if (target.hasAttribute('data-factory-bind')) {
+          if (!state.factoryDraft) state.factoryDraft = blankFactoryQuote(state.factorySequence || 1);
+          var fBind = target.getAttribute('data-factory-bind');
+          state.factoryDraft[fBind] = target.type === 'checkbox' ? target.checked : target.value;
+          state.factoryDraft.updatedAt = new Date().toISOString();
+          if (target.type === 'checkbox') {
+            persist(true);
+            renderApp();
+          } else {
+            if (view === 'factory') schedulePreviewRender(90);
+            persistDraftSoon();
+          }
           return;
         }
         if (target.id === 'catalog-search') {
@@ -5465,17 +6274,17 @@
       });
 
       document.addEventListener('focusin', function (event) {
-        if (event.target.hasAttribute && event.target.hasAttribute('data-catalog-search')) showProductPicker(event.target, '');
+        if (event.target.hasAttribute && (event.target.hasAttribute('data-catalog-search') || event.target.hasAttribute('data-factory-catalog-search'))) showProductPicker(event.target, '');
         else closeProductPicker();
       });
 
       document.addEventListener('mousedown', function (event) {
         if (event.target.closest && event.target.closest('#product-picker')) { event.preventDefault(); return; }
-        if (!(event.target.closest && event.target.closest('[data-catalog-search]'))) closeProductPicker();
+        if (!(event.target.closest && event.target.closest('[data-catalog-search], [data-factory-catalog-search]'))) closeProductPicker();
       });
 
       document.addEventListener('keydown', function (event) {
-        if (!(event.target.hasAttribute && event.target.hasAttribute('data-catalog-search'))) return;
+        if (!(event.target.hasAttribute && (event.target.hasAttribute('data-catalog-search') || event.target.hasAttribute('data-factory-catalog-search')))) return;
         var options = Array.from(document.querySelectorAll('[data-product-select]'));
         if (event.key === 'Escape') { closeProductPicker(); return; }
         if (!options.length) return;
@@ -5498,11 +6307,47 @@
 
       document.addEventListener('change', function (event) {
         var target = event.target;
+        if (target.hasAttribute('data-factory-item-image')) {
+          var fqFile = target.files && target.files[0];
+          var fqImgIdx = Number(target.getAttribute('data-index'));
+          if (!state.factoryDraft || !fqFile || !state.factoryDraft.items || !state.factoryDraft.items[fqImgIdx]) return;
+          compressImageFile(fqFile, 1000, 0.91, false).then(function (dataUrl) {
+            if (!state.factoryDraft.items[fqImgIdx]) return;
+            var fItem = state.factoryDraft.items[fqImgIdx];
+            fItem.image = dataUrl;
+            fItem.sourceFileName = fqFile.name || '';
+            if (isWeakProductName(fItem.name)) {
+              fItem.name = cleanFilenameToProductName(fqFile.name) || deriveLogicalProductName(fItem, fqImgIdx + 1) || fItem.name;
+            }
+            state.factoryDraft.updatedAt = new Date().toISOString();
+            persist(true);
+            renderApp();
+            showToast('Crisp item photo added to Factory Quotation.');
+          }).catch(function () { showToast('Could not read selected image.'); });
+          return;
+        }
+        if (target.hasAttribute('data-factory-item-field') && target.getAttribute('data-factory-item-field') === 'name') {
+          var fqItemIdx = Number(target.getAttribute('data-index'));
+          var fqMatch = state.factoryDraft && state.factoryDraft.items && state.factoryDraft.items[fqItemIdx] && findCatalogProduct(target.value);
+          if (fqMatch) {
+            selectCatalogProduct(fqItemIdx, state.catalog.indexOf(fqMatch), 'factory');
+            return;
+          }
+        }
+        if (target.hasAttribute('data-factory-bind')) {
+          if (!state.factoryDraft) state.factoryDraft = blankFactoryQuote(state.factorySequence || 1);
+          var fBindCh = target.getAttribute('data-factory-bind');
+          state.factoryDraft[fBindCh] = target.type === 'checkbox' ? target.checked : target.value;
+          state.factoryDraft.updatedAt = new Date().toISOString();
+          persist(true);
+          renderApp();
+          return;
+        }
         if (target.hasAttribute('data-catalog-image')) {
           var catalogImage = target.files && target.files[0];
           var catalogImageIndex = Number(target.getAttribute('data-index'));
           if (!catalogImage || !state.catalog[catalogImageIndex]) return;
-          compressImageFile(catalogImage, 520, 0.82, false).then(function (dataUrl) {
+          compressImageFile(catalogImage, 1000, 0.91, false).then(function (dataUrl) {
             if (!state.catalog[catalogImageIndex]) return;
             state.catalog[catalogImageIndex].image = dataUrl;
             persist();
@@ -5532,7 +6377,7 @@
         if (target.id === 'logo-file') {
           var logoFile = target.files && target.files[0];
           if (!logoFile) return;
-          compressImageFile(logoFile, 600, 0.9, true).then(function (dataUrl) {
+          compressImageFile(logoFile, 1200, 0.94, true).then(function (dataUrl) {
             state.profile.logo = dataUrl;
             state.profile.updatedAt = new Date().toISOString();
             persist();
@@ -5546,7 +6391,7 @@
           var itemFile = target.files && target.files[0];
           var imageIndex = Number(target.getAttribute('data-index'));
           if (!itemFile || !state.draft.items[imageIndex]) return;
-          compressImageFile(itemFile, 520, 0.82, false).then(function (dataUrl) {
+          compressImageFile(itemFile, 1000, 0.91, false).then(function (dataUrl) {
             if (!state.draft.items[imageIndex]) return;
             state.draft.items[imageIndex].image = dataUrl;
             state.draft.isSample = false;
@@ -5601,16 +6446,17 @@
 
       window.fitQuoteImageSmartImg = function (img) {
         if (!img) return;
+        var isFactory = Boolean(img.closest && img.closest('.factory-quote-page'));
         var box = img.closest ? img.closest('.quote-item-image-box') : img.parentElement;
         if (box) {
-          box.style.padding = '0';
+          box.style.padding = isFactory ? '3px' : '0';
           box.style.overflow = 'hidden';
         }
         img.style.width = '100%';
         img.style.height = '100%';
         img.style.maxWidth = '100%';
         img.style.maxHeight = '100%';
-        img.style.objectFit = 'fill';
+        img.style.objectFit = isFactory ? 'contain' : 'fill';
       };
 
       function updateAutoSaveHint(message) {
@@ -5733,8 +6579,8 @@
             setTimeout(function () {
               if (state && state.draft && state.draft.items && state.draft.items[imgIdx]) {
                 var itemAfter = state.draft.items[imgIdx];
-                if (itemAfter.image && itemAfter.image.length > 140000) {
-                  compressDataUrl(itemAfter.image, 480, 0.78, false).then(function (cUrl) {
+                if (itemAfter.image && itemAfter.image.length > 360000) {
+                  compressDataUrl(itemAfter.image, 960, 0.91, false).then(function (cUrl) {
                     itemAfter.image = cUrl;
                     persist();
                     renderPreview();
@@ -5748,6 +6594,42 @@
               }
             }, 350);
           }
+        }
+        if (target.hasAttribute('data-factory-item-image')) {
+          var fqFile = target.files && target.files[0];
+          var fqImgIdx = Number(target.getAttribute('data-index'));
+          if (!state.factoryDraft || !fqFile || !state.factoryDraft.items || !state.factoryDraft.items[fqImgIdx]) return;
+          compressImageFile(fqFile, 1000, 0.91, false).then(function (dataUrl) {
+            if (!state.factoryDraft.items[fqImgIdx]) return;
+            var fItem = state.factoryDraft.items[fqImgIdx];
+            fItem.image = dataUrl;
+            fItem.sourceFileName = fqFile.name || '';
+            if (isWeakProductName(fItem.name)) {
+              fItem.name = cleanFilenameToProductName(fqFile.name) || deriveLogicalProductName(fItem, fqImgIdx + 1) || fItem.name;
+            }
+            state.factoryDraft.updatedAt = new Date().toISOString();
+            persist(true);
+            renderApp();
+            showToast('Crisp item photo added to Factory Quotation.');
+          }).catch(function () { showToast('Could not read selected image.'); });
+          return;
+        }
+        if (target.hasAttribute('data-factory-item-field') && target.getAttribute('data-factory-item-field') === 'name') {
+          var fqItemIdx = Number(target.getAttribute('data-index'));
+          var fqMatch = state.factoryDraft && state.factoryDraft.items && state.factoryDraft.items[fqItemIdx] && findCatalogProduct(target.value);
+          if (fqMatch) {
+            selectCatalogProduct(fqItemIdx, state.catalog.indexOf(fqMatch), 'factory');
+            return;
+          }
+        }
+        if (target.hasAttribute('data-factory-bind')) {
+          if (!state.factoryDraft) state.factoryDraft = blankFactoryQuote(state.factorySequence || 1);
+          var fBindCh = target.getAttribute('data-factory-bind');
+          state.factoryDraft[fBindCh] = target.type === 'checkbox' ? target.checked : target.value;
+          state.factoryDraft.updatedAt = new Date().toISOString();
+          persist(true);
+          renderApp();
+          return;
         }
         if (target.hasAttribute('data-catalog-image')) {
           var catIdx = Number(target.getAttribute('data-index'));
@@ -5788,16 +6670,42 @@
         }
       });
 
-      // Row drag-and-drop reordering for quotation items
+      // Row drag-and-drop reordering for quotation items & factory quotation items
       var draggingItemIndex = -1;
+      var draggingTargetKind = 'quote';
       function clearDragOverMarkers() {
-        document.querySelectorAll('[data-item-row].row-dragging, [data-item-row].drag-over-top, [data-item-row].drag-over-bottom').forEach(function (el) {
+        document.querySelectorAll('[data-item-row].row-dragging, [data-item-row].drag-over-top, [data-item-row].drag-over-bottom, [data-factory-item-row].row-dragging, [data-factory-item-row].drag-over-top, [data-factory-item-row].drag-over-bottom').forEach(function (el) {
           el.classList.remove('row-dragging', 'drag-over-top', 'drag-over-bottom');
         });
       }
+      function moveFactoryItem(fromIndex, toIndex) {
+        if (!state || !state.factoryDraft || !Array.isArray(state.factoryDraft.items)) return false;
+        var len = state.factoryDraft.items.length;
+        if (fromIndex < 0 || fromIndex >= len || toIndex < 0 || toIndex >= len || fromIndex === toIndex) return false;
+        var moved = state.factoryDraft.items.splice(fromIndex, 1)[0];
+        state.factoryDraft.items.splice(toIndex, 0, moved);
+        state.factoryDraft.updatedAt = new Date().toISOString();
+        persist(true);
+        renderApp();
+        showToast('Item moved to S.No. ' + (toIndex + 1));
+        return true;
+      }
       document.addEventListener('dragstart', function (event) {
+        var fHandle = event.target && event.target.closest ? event.target.closest('[data-factory-drag-handle]') : null;
+        if (fHandle) {
+          draggingTargetKind = 'factory';
+          draggingItemIndex = Number(fHandle.getAttribute('data-index'));
+          var fRow = fHandle.closest('[data-factory-item-row]');
+          if (fRow) fRow.classList.add('row-dragging');
+          if (event.dataTransfer) {
+            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.setData('text/plain', String(draggingItemIndex));
+          }
+          return;
+        }
         var handle = event.target && event.target.closest ? event.target.closest('[data-drag-handle]') : null;
         if (!handle) return;
+        draggingTargetKind = 'quote';
         draggingItemIndex = Number(handle.getAttribute('data-index'));
         var row = handle.closest('[data-item-row]');
         if (row) row.classList.add('row-dragging');
@@ -5808,29 +6716,32 @@
       });
       document.addEventListener('dragover', function (event) {
         if (draggingItemIndex < 0) return;
-        var row = event.target && event.target.closest ? event.target.closest('[data-item-row]') : null;
+        var rowSel = draggingTargetKind === 'factory' ? '[data-factory-item-row]' : '[data-item-row]';
+        var row = event.target && event.target.closest ? event.target.closest(rowSel) : null;
         if (!row) return;
         event.preventDefault();
         if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
         var rect = row.getBoundingClientRect();
         var isAfter = event.clientY > (rect.top + rect.height / 2);
-        document.querySelectorAll('[data-item-row].drag-over-top, [data-item-row].drag-over-bottom').forEach(function (el) {
+        document.querySelectorAll(rowSel + '.drag-over-top, ' + rowSel + '.drag-over-bottom').forEach(function (el) {
           if (el !== row) el.classList.remove('drag-over-top', 'drag-over-bottom');
         });
         row.classList.toggle('drag-over-bottom', isAfter);
         row.classList.toggle('drag-over-top', !isAfter);
       });
       document.addEventListener('dragleave', function (event) {
-        var row = event.target && event.target.closest ? event.target.closest('[data-item-row]') : null;
+        var row = event.target && event.target.closest ? event.target.closest('[data-item-row], [data-factory-item-row]') : null;
         if (row && event.relatedTarget && !row.contains(event.relatedTarget)) {
           row.classList.remove('drag-over-top', 'drag-over-bottom');
         }
       });
       document.addEventListener('drop', function (event) {
         if (draggingItemIndex < 0) return;
-        var row = event.target && event.target.closest ? event.target.closest('[data-item-row]') : null;
+        var isFactory = draggingTargetKind === 'factory';
+        var row = event.target && event.target.closest ? event.target.closest(isFactory ? '[data-factory-item-row]' : '[data-item-row]') : null;
         var fromIdx = draggingItemIndex;
         draggingItemIndex = -1;
+        draggingTargetKind = 'quote';
         if (!row) { clearDragOverMarkers(); return; }
         event.preventDefault();
         var rawTargetIdx = Number(row.getAttribute('data-index'));
@@ -5839,10 +6750,12 @@
         clearDragOverMarkers();
         var insertSlot = dropAfter ? rawTargetIdx + 1 : rawTargetIdx;
         if (fromIdx < insertSlot) insertSlot -= 1;
-        moveDraftItem(fromIdx, insertSlot);
+        if (isFactory) moveFactoryItem(fromIdx, insertSlot);
+        else moveDraftItem(fromIdx, insertSlot);
       });
       document.addEventListener('dragend', function () {
         draggingItemIndex = -1;
+        draggingTargetKind = 'quote';
         clearDragOverMarkers();
       });
 
@@ -5878,7 +6791,7 @@
             persist();
             if (typeof view !== 'undefined' && (view === 'catalog' || view === 'new')) renderApp();
           }
-          compressStateOversizedImages(state, 95000).then(function (res) {
+          compressStateOversizedImages(state, 360000).then(function (res) {
             if (res && res.compressedCount > 0) {
               persist();
               if (typeof view !== 'undefined' && (view === 'catalog' || view === 'new')) renderApp();
@@ -5908,10 +6821,10 @@
         }
         var productOption = event.target.closest('[data-product-select]');
         if (productOption) {
-          selectCatalogProduct(productOption.getAttribute('data-item-index'), productOption.getAttribute('data-product-index'));
+          selectCatalogProduct(productOption.getAttribute('data-item-index'), productOption.getAttribute('data-product-index'), productOption.getAttribute('data-picker-target') || 'quote');
           return;
         }
-        var catalogSearchInput = event.target.closest('[data-catalog-search]');
+        var catalogSearchInput = event.target.closest('[data-catalog-search], [data-factory-catalog-search]');
         if (catalogSearchInput) {
           showProductPicker(catalogSearchInput, '');
           return;
@@ -6096,7 +7009,7 @@
         }
         if (action === 'auto-name-catalog') {
           var repairRes = repairCatalogAndQuoteNames(state, { seedMissing: true });
-          compressStateOversizedImages(state, 140000).then(function (compRes) {
+          compressStateOversizedImages(state, 360000).then(function (compRes) {
             persist();
             cloudSaveCatalog(null, true);
             renderApp();
@@ -6233,13 +7146,182 @@
         if (action === 'import-data') document.getElementById('import-file').click();
         if (action === 'export-catalog') downloadCatalogCsv();
         if (action === 'import-catalog') document.getElementById('catalog-import-file').click();
-        if (action === 'import-pdf') document.getElementById('pdf-import-file').click();
+        if (action === 'import-pdf') {
+          window.__pdfImportPreferFactory = false;
+          document.getElementById('pdf-import-file').click();
+        }
+        if (action === 'import-pdf-factory') {
+          window.__pdfImportPreferFactory = true;
+          document.getElementById('pdf-import-file').click();
+        }
+        if (action === 'make-factory-from-draft') {
+          createFactoryQuoteFromSource(state.draft, { label: state.draft && state.draft.number ? ('Quote ' + state.draft.number) : 'current quotation' });
+          return;
+        }
+        if (action === 'factory-from-current') {
+          createFactoryQuoteFromSource(state.draft, { label: state.draft && state.draft.number ? ('Quote ' + state.draft.number) : 'active quotation' });
+          return;
+        }
+        if (action === 'quote-to-factory') {
+          var qSrc = getQuote(button.getAttribute('data-number'));
+          if (qSrc) createFactoryQuoteFromSource(qSrc, { label: 'Quote ' + qSrc.number });
+          return;
+        }
+        if (action === 'draft-to-factory') {
+          var dSrc = getQuoteForAction(button.getAttribute('data-number'), true, button.getAttribute('data-draft-id'));
+          if (dSrc) createFactoryQuoteFromSource(dSrc, { label: 'Draft ' + (dSrc.number || '') });
+          return;
+        }
+        if (action === 'preview-to-factory') {
+          var isDraftModal = button.getAttribute('data-draft-only') === '1';
+          var mSrc = getQuoteForAction(button.getAttribute('data-number'), isDraftModal, button.getAttribute('data-draft-id'));
+          if (mSrc) createFactoryQuoteFromSource(mSrc, { label: mSrc.number || 'Quotation' });
+          return;
+        }
+        if (action === 'factory-new') {
+          var nextFSeq = Number(state.factorySequence) || 1;
+          state.factorySequence = nextFSeq + 1;
+          state.factoryDraft = blankFactoryQuote(nextFSeq);
+          persist(true);
+          renderApp();
+          showToast('Started new Factory Quotation ' + state.factoryDraft.number + '.');
+          return;
+        }
+        if (action === 'factory-add-item') {
+          if (!state.factoryDraft) state.factoryDraft = blankFactoryQuote(state.factorySequence || 1);
+          state.factoryDraft.items.push(blankFactoryItem());
+          state.factoryDraft.updatedAt = new Date().toISOString();
+          persist(true);
+          renderApp();
+          return;
+        }
+        if (action === 'factory-remove-item') {
+          if (!state.factoryDraft) return;
+          var fRemIdx = Number(button.getAttribute('data-index'));
+          if (state.factoryDraft.items.length > 1) state.factoryDraft.items.splice(fRemIdx, 1);
+          else state.factoryDraft.items[0] = blankFactoryItem();
+          state.factoryDraft.updatedAt = new Date().toISOString();
+          persist(true);
+          renderApp();
+          return;
+        }
+        if (action === 'factory-move-up' || action === 'factory-move-down') {
+          var fMIdx = Number(button.getAttribute('data-index'));
+          moveFactoryItem(fMIdx, action === 'factory-move-up' ? fMIdx - 1 : fMIdx + 1);
+          return;
+        }
+        if (action === 'factory-qty-dec' || action === 'factory-qty-inc') {
+          var fqIdx = Number(button.getAttribute('data-index'));
+          var fqIt = state.factoryDraft && state.factoryDraft.items && state.factoryDraft.items[fqIdx];
+          if (fqIt) {
+            var cQty = (fqIt.qty === '' || fqIt.qty == null || isNaN(Number(fqIt.qty))) ? 1 : Number(fqIt.qty);
+            var nQty = action === 'factory-qty-inc' ? (cQty + 1) : Math.max(0, cQty - 1);
+            fqIt.qty = Math.round(nQty * 1000) / 1000;
+            state.factoryDraft.updatedAt = new Date().toISOString();
+            var fqIn = document.querySelector('[data-factory-item-field="qty"][data-index="' + fqIdx + '"]');
+            if (fqIn) { fqIn.value = fqIt.qty; fqIn.focus(); }
+            renderFactoryPreview();
+            persistDraftSoon();
+          }
+          return;
+        }
+        if (action === 'factory-save') {
+          saveFactoryQuote(false);
+          renderApp();
+          return;
+        }
+        if (action === 'factory-print') {
+          if (view !== 'factory') setView('factory');
+          openFactoryPrintDialog(state.factoryDraft);
+          return;
+        }
+        if (action === 'factory-save-print') {
+          var savedFq = saveFactoryQuote(true);
+          renderApp();
+          openFactoryPrintDialog(savedFq);
+          return;
+        }
+        if (action === 'factory-preview-saved') {
+          showFactoryPreview(button.getAttribute('data-factory-id'));
+          return;
+        }
+        if (action === 'factory-print-saved') {
+          var fPrintTarget = getFactoryQuoteByKey(button.getAttribute('data-factory-id'));
+          if (fPrintTarget) openFactoryPrintDialog(fPrintTarget);
+          else showToast('Factory quotation not found.');
+          return;
+        }
+        if (action === 'factory-open-saved') {
+          var fOpen = getFactoryQuoteByKey(button.getAttribute('data-factory-id'));
+          if (fOpen) {
+            closeQuotePreview();
+            state.factoryDraft = normalizeFactoryQuote(JSON.parse(JSON.stringify(fOpen)), state.factorySequence || 1);
+            persist(true);
+            setView('factory');
+            showToast('Loaded Factory Quotation ' + state.factoryDraft.number + ' for editing.');
+          }
+          return;
+        }
+        if (action === 'factory-copy-saved') {
+          var fCopy = getFactoryQuoteByKey(button.getAttribute('data-factory-id'));
+          if (fCopy) {
+            var copySeq = Number(state.factorySequence) || 1;
+            state.factorySequence = copySeq + 1;
+            var cloned = normalizeFactoryQuote(JSON.parse(JSON.stringify(fCopy)), copySeq);
+            delete cloned.id;
+            delete cloned.savedAt;
+            cloned.number = makeFactoryNumber(copySeq);
+            cloned.date = todayString();
+            cloned.status = 'Draft';
+            cloned.updatedAt = new Date().toISOString();
+            ensureFactoryId(cloned);
+            state.factoryDraft = cloned;
+            persist(true);
+            setView('factory');
+            showToast('Copied into ' + cloned.number + '. Edit and save!');
+          }
+          return;
+        }
+        if (action === 'factory-delete-saved') {
+          var delFk = button.getAttribute('data-factory-id');
+          var delFq = getFactoryQuoteByKey(delFk);
+          if (!delFq) return;
+          showAppConfirm({
+            title: 'Delete Factory Quotation ' + delFq.number + '?',
+            message: 'Are you sure you want to delete Factory Quotation <strong>' + escapeHtml(delFq.number) + '</strong>? It will also be removed from cloud sync.',
+            confirmText: 'OK, Delete',
+            cancelText: 'Cancel',
+            danger: true
+          }, function () {
+            var fNumDel = String(delFq.number || '').trim();
+            state.factoryQuotes = (state.factoryQuotes || []).filter(function (fq) {
+              return factoryKeyOf(fq) !== delFk && (!fNumDel || String(fq.number || '').trim() !== fNumDel);
+            });
+            if (!Array.isArray(state.deletedFactoryNumbers)) state.deletedFactoryNumbers = [];
+            if (delFk && state.deletedFactoryNumbers.indexOf(delFk) === -1) state.deletedFactoryNumbers.push(delFk);
+            if (fNumDel && state.deletedFactoryNumbers.indexOf(fNumDel) === -1) state.deletedFactoryNumbers.push(fNumDel);
+            if (state.factoryDraft && (factoryKeyOf(state.factoryDraft) === delFk || (fNumDel && state.factoryDraft.number === fNumDel))) {
+              var nextF = Number(state.factorySequence) || 1;
+              state.factorySequence = nextF + 1;
+              state.factoryDraft = blankFactoryQuote(nextF);
+            }
+            persist(true);
+            renderApp();
+            showToast('Deleting Factory Quotation...');
+            cloudDeleteFactoryQuote(delFk, function (ok) {
+              showToast(ok ? 'Factory Quotation permanently deleted from server.' : 'Factory Quotation deleted locally (will sync when online).');
+            });
+          });
+          return;
+        }
       });
 
       document.getElementById('pdf-import-file').addEventListener('change', function (event) {
         var file = event.target.files && event.target.files[0];
+        var preferFactory = Boolean(window.__pdfImportPreferFactory);
+        window.__pdfImportPreferFactory = false;
         event.target.value = '';
-        if (file) handleUploadedPdfFile(file);
+        if (file) handleUploadedPdfFile(file, preferFactory);
       });
 
       var pageContentEl = document.getElementById('page-content');
@@ -6315,10 +7397,24 @@
       window.addEventListener('beforeprint', function () {
         if (window.__activePrintTitle) {
           document.title = window.__activePrintTitle;
+        } else if (view === 'factory' && typeof state === 'object' && state && state.factoryDraft) {
+          document.title = buildFactoryPdfFileName(state.factoryDraft);
+          if (!document.getElementById('print-preview')) {
+            var fp = document.createElement('div');
+            fp.id = 'print-preview';
+            fp.className = 'quote-preview-pages';
+            document.body.appendChild(fp);
+            renderFactoryPreview(state.factoryDraft, fp);
+            window.addEventListener('afterprint', function () {
+              var rem = document.getElementById('print-preview');
+              if (rem) rem.remove();
+            }, { once: true });
+          }
+          return;
         } else if (typeof state === 'object' && state && state.draft) {
           document.title = buildQuotePdfFileName(state.draft);
         }
-        if (view !== 'new' && !document.getElementById('print-preview')) {
+        if (view !== 'new' && view !== 'factory' && !document.getElementById('print-preview')) {
           view = 'new';
           renderApp();
         }
